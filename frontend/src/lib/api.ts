@@ -7,7 +7,8 @@ import type {
   UpdateLinkPayload,
   BackendFolder,
   FolderItem,
-  CreateFolderPayload
+  CreateFolderPayload,
+  UpdateFolderPayload
 } from '$lib/types';
 
 const API_BASE = env.PUBLIC_API_URL;
