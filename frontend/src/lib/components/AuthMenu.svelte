@@ -4,6 +4,7 @@
 	const dispatch = createEventDispatcher<{
 		logout: void;
 		register: void;
+		changePassword: void;
 	}>();
 
 	let open = $state(false);
