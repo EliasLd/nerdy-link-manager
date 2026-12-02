@@ -41,65 +41,72 @@
 
 	let visibleLinks = $state<LinkItem[]>([]);
 
-    onMount(async () => {
-        if (!isAuthenticated()) {
-            await goto('/auth');
-            return;
-        }
-        await loadAll();
+    onMount(() => {
+        // Keep onMount callback sync so Svelte picks up the returned cleanup
+        let cleanup: (() => void) | undefined;
 
-        const onKeydown = (e: KeyboardEvent) => {
-            // Don't trigger shortcuts when typing in an input/textarea/contenteditable
-            if (isEditableTarget(e.target)) return;
-
-            // If another modal/dialog is open, ignore shortcuts (optional but safer)
-            if (
-                showCreateModal ||
-                showFolderModal ||
-                showEditModal ||
-                showDetailsModal ||
-                showDeleteModal ||
-                showAddToFolder ||
-                showRenameFolderModal ||
-                showDeleteFolderModal ||
-                showChangePassword
-            ) {
+        (async () => {
+            if (!isAuthenticated()) {
+                await goto('/auth');
                 return;
             }
+            await loadAll();
 
-            // If AddMenu is open: handle L/F/Escape
-            if (showAddMenu) {
-                const k = e.key.toLowerCase();
+            const onKeydown = (e: KeyboardEvent) => {
+                // Don't trigger shortcuts when typing in an input/textarea/contenteditable
+                if (isEditableTarget(e.target)) return;
 
-                if (k === 'escape') {
-                    e.preventDefault();
-                    showAddMenu = false;
+                // If another modal/dialog is open, ignore shortcuts (optional but safer)
+                if (
+                    showCreateModal ||
+                    showFolderModal ||
+                    showEditModal ||
+                    showDetailsModal ||
+                    showDeleteModal ||
+                    showAddToFolder ||
+                    showRenameFolderModal ||
+                    showDeleteFolderModal ||
+                    showChangePassword
+                ) {
                     return;
                 }
-                if (k === 'l') {
-                    e.preventDefault();
-                    showAddMenu = false;
-                    showCreateModal = true;
+
+                // If AddMenu is open: handle L/F/Escape
+                if (showAddMenu) {
+                    const k = e.key.toLowerCase();
+
+                    if (k === 'escape') {
+                        e.preventDefault();
+                        showAddMenu = false;
+                        return;
+                    }
+                    if (k === 'l') {
+                        e.preventDefault();
+                        showAddMenu = false;
+                        showCreateModal = true;
+                        return;
+                    }
+                    if (k === 'f') {
+                        e.preventDefault();
+                        showAddMenu = false;
+                        showFolderModal = true;
+                        return;
+                    }
                     return;
                 }
-                if (k === 'f') {
+
+                // Open AddMenu with "a"
+                if (e.key.toLowerCase() === 'a') {
                     e.preventDefault();
-                    showAddMenu = false;
-                    showFolderModal = true;
-                    return;
+                    showAddMenu = true;
                 }
-                return;
-            }
+            };
 
-            // Open AddMenu with "a"
-            if (e.key.toLowerCase() === 'a') {
-                e.preventDefault();
-                showAddMenu = true;
-            }
-        };
+            document.addEventListener('keydown', onKeydown);
+            cleanup = () => document.removeEventListener('keydown', onKeydown);
+        })();
 
-        document.addEventListener('keydown', onKeydown);
-        return () => document.removeEventListener('keydown', onKeydown);
+        return () => cleanup?.();
     });
 
     async function loadAll(folderId?: string | null) {
