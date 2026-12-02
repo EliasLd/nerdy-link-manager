@@ -1,4 +1,6 @@
 import { env } from '$env/dynamic/public';
+import { goto } from '$app/navigation';
+import { logout } from '$lib/auth';
 import type {
   AuthResponse,
   BackendLinkItem,
@@ -7,7 +9,8 @@ import type {
   UpdateLinkPayload,
   BackendFolder,
   FolderItem,
-  CreateFolderPayload
+  CreateFolderPayload,
+  UpdateFolderPayload
 } from '$lib/types';
 
 const API_BASE = env.PUBLIC_API_URL;
@@ -62,6 +65,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     ...options,
     headers
   });
+
+  // 401 outside of login means the session token is expired or invalid:
+  // drop it and send the user back to the login page.
+  if (res.status === 401 && token && !path.startsWith('/api/login')) {
+    logout();
+    await goto('/auth');
+  }
 
   if (!res.ok) {
     const text = await res.text();
@@ -121,15 +131,27 @@ export const api = {
     request<void>(`/api/links/${id}/click`, { method: 'POST' }),
 
   createLink: async (payload: CreateLinkPayload): Promise<LinkItem> => {
-    const raw = await request<BackendLinkItem>('/api/links?stats=true', {
+    const raw = await request<BackendLinkItem>('/api/links', {
       method: 'POST',
       body: JSON.stringify(toBackendPayload(payload))
     });
     return mapLinkFromBackend(raw);
   },
 
-  updateLink: async (id: string, payload: UpdateLinkPayload): Promise<LinkItem> => {
-    const raw = await request<BackendLinkItem>(`/api/links/${id}?stats=true`, {
+  // PUT replaces every field server-side, so the payload always starts from
+  // the current link object; "changes" only carries the fields to override.
+  updateLink: async (link: LinkItem, changes: UpdateLinkPayload = {}): Promise<LinkItem> => {
+    const payload: UpdateLinkPayload = {
+      name: link.name,
+      url: link.url,
+      description: link.description ?? undefined,
+      folderId: link.folderId != null ? Number(link.folderId) : null,
+      customIcon: link.customIcon,
+      faviconUrl: link.faviconUrl,
+      ...changes
+    };
+
+    const raw = await request<BackendLinkItem>(`/api/links/${link.id}`, {
       method: 'PUT',
       body: JSON.stringify(toBackendPayload(payload))
     });

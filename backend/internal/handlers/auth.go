@@ -92,7 +92,8 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.userService.ChangePassword(r.Context(), userID, req.CurrentPassword, req.NewPassword); err != nil {
-		http.Error(w, "invalid credentials", http.StatusUnauthorized)
+		// 401 is reserved for session issues: a wrong current password is a 400
+		http.Error(w, "current password is incorrect", http.StatusBadRequest)
 		return
 	}
 

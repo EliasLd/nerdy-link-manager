@@ -26,7 +26,7 @@ func LoadConfig() *Config {
 	return &Config{
 		Port:                 getEnv("PORT", "8080"),
 		JWTSecret:            getEnv("JWT_SECRET", ""),
-		DBPath:               getEnv("DB_PATH", "internal/db/nedry_link_manaer.db"),
+		DBPath:               getEnv("DB_PATH", "internal/db/nerdy_link_manager.db"),
 		InitialAdminEmail:    getEnv("INITIAL_ADMIN_EMAIL", ""),
 		InitialAdminPassword: getEnv("INITIAL_ADMIN_PASSWORD", ""),
 	}

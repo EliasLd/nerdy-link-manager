@@ -41,65 +41,72 @@
 
 	let visibleLinks = $state<LinkItem[]>([]);
 
-    onMount(async () => {
-        if (!isAuthenticated()) {
-            await goto('/auth');
-            return;
-        }
-        await loadAll();
+    onMount(() => {
+        // Keep onMount callback sync so Svelte picks up the returned cleanup
+        let cleanup: (() => void) | undefined;
 
-        const onKeydown = (e: KeyboardEvent) => {
-            // Don't trigger shortcuts when typing in an input/textarea/contenteditable
-            if (isEditableTarget(e.target)) return;
-
-            // If another modal/dialog is open, ignore shortcuts (optional but safer)
-            if (
-                showCreateModal ||
-                showFolderModal ||
-                showEditModal ||
-                showDetailsModal ||
-                showDeleteModal ||
-                showAddToFolder ||
-                showRenameFolderModal ||
-                showDeleteFolderModal ||
-                showChangePassword
-            ) {
+        (async () => {
+            if (!isAuthenticated()) {
+                await goto('/auth');
                 return;
             }
+            await loadAll();
 
-            // If AddMenu is open: handle L/F/Escape
-            if (showAddMenu) {
-                const k = e.key.toLowerCase();
+            const onKeydown = (e: KeyboardEvent) => {
+                // Don't trigger shortcuts when typing in an input/textarea/contenteditable
+                if (isEditableTarget(e.target)) return;
 
-                if (k === 'escape') {
-                    e.preventDefault();
-                    showAddMenu = false;
+                // If another modal/dialog is open, ignore shortcuts (optional but safer)
+                if (
+                    showCreateModal ||
+                    showFolderModal ||
+                    showEditModal ||
+                    showDetailsModal ||
+                    showDeleteModal ||
+                    showAddToFolder ||
+                    showRenameFolderModal ||
+                    showDeleteFolderModal ||
+                    showChangePassword
+                ) {
                     return;
                 }
-                if (k === 'l') {
-                    e.preventDefault();
-                    showAddMenu = false;
-                    showCreateModal = true;
+
+                // If AddMenu is open: handle L/F/Escape
+                if (showAddMenu) {
+                    const k = e.key.toLowerCase();
+
+                    if (k === 'escape') {
+                        e.preventDefault();
+                        showAddMenu = false;
+                        return;
+                    }
+                    if (k === 'l') {
+                        e.preventDefault();
+                        showAddMenu = false;
+                        showCreateModal = true;
+                        return;
+                    }
+                    if (k === 'f') {
+                        e.preventDefault();
+                        showAddMenu = false;
+                        showFolderModal = true;
+                        return;
+                    }
                     return;
                 }
-                if (k === 'f') {
+
+                // Open AddMenu with "a"
+                if (e.key.toLowerCase() === 'a') {
                     e.preventDefault();
-                    showAddMenu = false;
-                    showFolderModal = true;
-                    return;
+                    showAddMenu = true;
                 }
-                return;
-            }
+            };
 
-            // Open AddMenu with "a"
-            if (e.key.toLowerCase() === 'a') {
-                e.preventDefault();
-                showAddMenu = true;
-            }
-        };
+            document.addEventListener('keydown', onKeydown);
+            cleanup = () => document.removeEventListener('keydown', onKeydown);
+        })();
 
-        document.addEventListener('keydown', onKeydown);
-        return () => document.removeEventListener('keydown', onKeydown);
+        return () => cleanup?.();
     });
 
     async function loadAll(folderId?: string | null) {
@@ -205,11 +212,10 @@
 	async function editLink(e: CustomEvent<UpdateLinkPayload>) {
         if (!selectedLink) return;
         try {
-            await api.updateLink(selectedLink.id, {
-                ...e.detail,
-                folderId: selectedLink.folderId ? Number(selectedLink.folderId) : null,
-                customIcon: selectedLink.customIcon ?? null,
-                faviconUrl: selectedLink.faviconUrl ?? null
+            await api.updateLink(selectedLink, {
+                name: e.detail.name,
+                url: e.detail.url,
+                description: e.detail.description
             });
             showEditModal = false;
             showDetailsModal = false;
@@ -224,13 +230,8 @@
 	async function assignFolder(folderId: string | null) {
         if (!selectedLink) return;
         try {
-            await api.updateLink(selectedLink.id, {
-                name: selectedLink.name,
-                url: selectedLink.url,
-                description: selectedLink.description ?? undefined,
-                folderId: folderId ? Number(folderId) : null,
-                customIcon: selectedLink.customIcon ?? null,
-                faviconUrl: selectedLink.faviconUrl ?? null
+            await api.updateLink(selectedLink, {
+                folderId: folderId ? Number(folderId) : null
             });
             showAddToFolder = false;
             selectedLink = null;
@@ -299,12 +300,7 @@
 
 	async function removeFromFolder(link: LinkItem) {
 		try {
-			await api.updateLink(link.id, {
-				name: link.name,
-				url: link.url,
-				description: link.description ?? undefined,
-				folderId: null
-			});
+			await api.updateLink(link, { folderId: null });
 			await loadAll(selectedFolder?.id ?? null);
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Failed to remove from folder';
@@ -338,14 +334,7 @@
         if (!link) return;
 
         try {
-            await api.updateLink(link.id, {
-                name: link.name,
-                url: link.url,
-                description: link.description ?? undefined,
-                folderId: Number(folder.id),
-                customIcon: link.customIcon ?? null,
-                faviconUrl: link.faviconUrl ?? null
-            });            
+            await api.updateLink(link, { folderId: Number(folder.id) });
             await loadAll(selectedFolder?.id ?? null);
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to move link to folder';
@@ -376,15 +365,8 @@
         if (!link) return;
 
         try {
-            await api.updateLink(link.id, {
-            name: link.name,
-            url: link.url,
-            description: link.description ?? undefined,
-            folderId: null,
-            customIcon: link.customIcon ?? null,
-            faviconUrl: link.faviconUrl ?? null
-        });
-        await loadAll(selectedFolder?.id ?? null);
+            await api.updateLink(link, { folderId: null });
+            await loadAll(selectedFolder?.id ?? null);
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to move link to all links';
             setTimeout(() => (error = ''), 4000);
