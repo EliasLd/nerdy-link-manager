@@ -1,4 +1,6 @@
 import { env } from '$env/dynamic/public';
+import { goto } from '$app/navigation';
+import { logout } from '$lib/auth';
 import type {
   AuthResponse,
   BackendLinkItem,
@@ -63,6 +65,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     ...options,
     headers
   });
+
+  // 401 outside of login means the session token is expired or invalid:
+  // drop it and send the user back to the login page.
+  if (res.status === 401 && token && !path.startsWith('/api/login')) {
+    logout();
+    await goto('/auth');
+  }
 
   if (!res.ok) {
     const text = await res.text();
