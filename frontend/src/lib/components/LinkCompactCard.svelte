@@ -49,13 +49,7 @@
 
         if (faviconSrc !== link.faviconUrl) {
             try {
-                await api.updateLink(link.id, {
-                    name: link.name,
-                    url: link.url,
-                    description: link.description ?? undefined,
-                    folderId: link.folderId ? Number(link.folderId) : null,
-                    faviconUrl: faviconSrc
-                });
+                await api.updateLink(link, { faviconUrl: faviconSrc });
             } catch {}
         }
     }
@@ -165,13 +159,7 @@
 
         try {
             const dataUrl = await resizeImage(file);
-            await api.updateLink(link.id, {
-                name: link.name,
-                url: link.url,
-                description: link.description ?? undefined,
-                folderId: link.folderId ? Number(link.folderId) : null,
-                customIcon: dataUrl
-            });
+            await api.updateLink(link, { customIcon: dataUrl });
         } catch {
             dispatch('iconError', 'Failed to process image.');
         }
@@ -180,13 +168,7 @@
 
 	async function removeIcon() {
         try {
-            await api.updateLink(link.id, {
-                name: link.name,
-                url: link.url,
-                description: link.description ?? undefined,
-                folderId: link.folderId ? Number(link.folderId) : null,
-                customIcon: null
-            });
+            await api.updateLink(link, { customIcon: null });
         } catch {
             dispatch('iconError', 'Failed to remove custom icon.');
         }

@@ -205,11 +205,10 @@
 	async function editLink(e: CustomEvent<UpdateLinkPayload>) {
         if (!selectedLink) return;
         try {
-            await api.updateLink(selectedLink.id, {
-                ...e.detail,
-                folderId: selectedLink.folderId ? Number(selectedLink.folderId) : null,
-                customIcon: selectedLink.customIcon ?? null,
-                faviconUrl: selectedLink.faviconUrl ?? null
+            await api.updateLink(selectedLink, {
+                name: e.detail.name,
+                url: e.detail.url,
+                description: e.detail.description
             });
             showEditModal = false;
             showDetailsModal = false;
@@ -224,13 +223,8 @@
 	async function assignFolder(folderId: string | null) {
         if (!selectedLink) return;
         try {
-            await api.updateLink(selectedLink.id, {
-                name: selectedLink.name,
-                url: selectedLink.url,
-                description: selectedLink.description ?? undefined,
-                folderId: folderId ? Number(folderId) : null,
-                customIcon: selectedLink.customIcon ?? null,
-                faviconUrl: selectedLink.faviconUrl ?? null
+            await api.updateLink(selectedLink, {
+                folderId: folderId ? Number(folderId) : null
             });
             showAddToFolder = false;
             selectedLink = null;
@@ -299,12 +293,7 @@
 
 	async function removeFromFolder(link: LinkItem) {
 		try {
-			await api.updateLink(link.id, {
-				name: link.name,
-				url: link.url,
-				description: link.description ?? undefined,
-				folderId: null
-			});
+			await api.updateLink(link, { folderId: null });
 			await loadAll(selectedFolder?.id ?? null);
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Failed to remove from folder';
@@ -338,14 +327,7 @@
         if (!link) return;
 
         try {
-            await api.updateLink(link.id, {
-                name: link.name,
-                url: link.url,
-                description: link.description ?? undefined,
-                folderId: Number(folder.id),
-                customIcon: link.customIcon ?? null,
-                faviconUrl: link.faviconUrl ?? null
-            });            
+            await api.updateLink(link, { folderId: Number(folder.id) });
             await loadAll(selectedFolder?.id ?? null);
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to move link to folder';
@@ -376,15 +358,8 @@
         if (!link) return;
 
         try {
-            await api.updateLink(link.id, {
-            name: link.name,
-            url: link.url,
-            description: link.description ?? undefined,
-            folderId: null,
-            customIcon: link.customIcon ?? null,
-            faviconUrl: link.faviconUrl ?? null
-        });
-        await loadAll(selectedFolder?.id ?? null);
+            await api.updateLink(link, { folderId: null });
+            await loadAll(selectedFolder?.id ?? null);
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to move link to all links';
             setTimeout(() => (error = ''), 4000);

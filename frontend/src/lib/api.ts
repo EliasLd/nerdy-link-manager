@@ -129,8 +129,20 @@ export const api = {
     return mapLinkFromBackend(raw);
   },
 
-  updateLink: async (id: string, payload: UpdateLinkPayload): Promise<LinkItem> => {
-    const raw = await request<BackendLinkItem>(`/api/links/${id}?stats=true`, {
+  // PUT replaces every field server-side, so the payload always starts from
+  // the current link object; "changes" only carries the fields to override.
+  updateLink: async (link: LinkItem, changes: UpdateLinkPayload = {}): Promise<LinkItem> => {
+    const payload: UpdateLinkPayload = {
+      name: link.name,
+      url: link.url,
+      description: link.description ?? undefined,
+      folderId: link.folderId != null ? Number(link.folderId) : null,
+      customIcon: link.customIcon,
+      faviconUrl: link.faviconUrl,
+      ...changes
+    };
+
+    const raw = await request<BackendLinkItem>(`/api/links/${link.id}?stats=true`, {
       method: 'PUT',
       body: JSON.stringify(toBackendPayload(payload))
     });
