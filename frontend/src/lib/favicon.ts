@@ -1,5 +1,4 @@
 const FAVICON_CACHE_KEY = 'favicon-cache-v1';
-const CUSTOM_ICON_CACHE_KEY = 'custom-link-icons-v1';
 
 type CacheMap = Record<string, string>;
 
@@ -34,23 +33,6 @@ export function setCachedFavicon(rawUrl: string, faviconUrl: string) {
     cache[host] = faviconUrl;
     saveCache(FAVICON_CACHE_KEY, cache);
   } catch { }
-}
-
-export function getCustomIcon(linkId: string): string | null {
-  const cache = loadCache(CUSTOM_ICON_CACHE_KEY);
-  return cache[linkId] ?? null;
-}
-
-export function setCustomIcon(linkId: string, dataUrl: string) {
-  const cache = loadCache(CUSTOM_ICON_CACHE_KEY);
-  cache[linkId] = dataUrl;
-  saveCache(CUSTOM_ICON_CACHE_KEY, cache);
-}
-
-export function removeCustomIcon(linkId: string) {
-  const cache = loadCache(CUSTOM_ICON_CACHE_KEY);
-  delete cache[linkId];
-  saveCache(CUSTOM_ICON_CACHE_KEY, cache);
 }
 
 export function getFaviconCandidates(rawUrl: string): string[] {

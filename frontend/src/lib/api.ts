@@ -131,7 +131,7 @@ export const api = {
     request<void>(`/api/links/${id}/click`, { method: 'POST' }),
 
   createLink: async (payload: CreateLinkPayload): Promise<LinkItem> => {
-    const raw = await request<BackendLinkItem>('/api/links?stats=true', {
+    const raw = await request<BackendLinkItem>('/api/links', {
       method: 'POST',
       body: JSON.stringify(toBackendPayload(payload))
     });
@@ -151,7 +151,7 @@ export const api = {
       ...changes
     };
 
-    const raw = await request<BackendLinkItem>(`/api/links/${link.id}?stats=true`, {
+    const raw = await request<BackendLinkItem>(`/api/links/${link.id}`, {
       method: 'PUT',
       body: JSON.stringify(toBackendPayload(payload))
     });
