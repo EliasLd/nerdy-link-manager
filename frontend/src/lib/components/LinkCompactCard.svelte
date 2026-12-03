@@ -198,15 +198,15 @@
 
 <div
 	class="cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-all duration-300 ease-out overflow-visible
-    shadow-[0_0_0_1px_rgba(34,211,238,0.15),0_0_18px_rgba(34,211,238,0.08)]
-    hover:shadow-[0_0_0_1px_rgba(34,211,238,0.45),0_0_26px_rgba(34,211,238,0.35)]
-    border-cyan-500/25 hover:border-cyan-300/70"
+    shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_0_18px_rgba(255,255,255,0.06)]
+    hover:shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_0_26px_rgba(255,255,255,0.16)]
+    border-white/20 hover:border-white/60"
     bind:this={rootRef}
 	draggable="true"
 	ondragstart={onDragStart}
 >	
     <button
-		class="absolute top-1.5 right-1.5 text-gray-400 hover:text-cyan-300 transition text-lg leading-none cursor-pointer"
+		class="absolute top-1.5 right-1.5 text-gray-400 hover:text-white transition text-lg leading-none cursor-pointer"
 		onclick={toggleMenu}
 		aria-label="Open actions menu"
 	>
@@ -216,14 +216,14 @@
 	{#if menuOpen}
 		<div
 			bind:this={menuRef}
-			class="absolute z-[60] w-44 rounded-lg border border-cyan-500/30 bg-gray-950/95 p-1 shadow-xl cursor-pointer"
+			class="absolute z-[60] w-44 rounded-lg border border-white/25 bg-surface p-1 shadow-xl cursor-pointer"
 			style={menuStyle}
 		>
-			<button class="w-full text-left px-2 py-1.5 hover:bg-cyan-500/15 rounded" onclick={() => { closeMenu(); dispatch('details', link); }}>Open details</button>
-			<button class="w-full text-left px-2 py-1.5 hover:bg-cyan-500/15 rounded" onclick={() => { closeMenu(); dispatch('edit', link); }}>Edit</button>
-			<button class="w-full text-left px-2 py-1.5 hover:bg-cyan-500/15 rounded" onclick={() => { closeMenu(); dispatch('addToFolder', link); }}>Add to folder</button>
+			<button class="w-full text-left px-2 py-1.5 hover:bg-white/10 rounded" onclick={() => { closeMenu(); dispatch('details', link); }}>Open details</button>
+			<button class="w-full text-left px-2 py-1.5 hover:bg-white/10 rounded" onclick={() => { closeMenu(); dispatch('edit', link); }}>Edit</button>
+			<button class="w-full text-left px-2 py-1.5 hover:bg-white/10 rounded" onclick={() => { closeMenu(); dispatch('addToFolder', link); }}>Add to folder</button>
 
-			<button class="w-full text-left px-2 py-1.5 hover:bg-cyan-500/15 rounded" onclick={() => { closeMenu(); triggerIconPicker(); }}>
+			<button class="w-full text-left px-2 py-1.5 hover:bg-white/10 rounded" onclick={() => { closeMenu(); triggerIconPicker(); }}>
 				Set custom icon
 			</button>
 
@@ -256,11 +256,11 @@
 				draggable="false"
 			/>
 		{:else}
-			<div class="w-7 h-7 rounded-sm bg-cyan-500/20 border border-cyan-500/30" draggable="false" />
+			<div class="w-7 h-7 rounded-sm bg-white/10 border border-white/25" draggable="false" />
 		{/if}
 	</button>
 
-	<p class="absolute bottom-1 left-1 right-1 text-center text-[11px] text-cyan-300 truncate px-1 bg-black/60 rounded">
+	<p class="absolute bottom-1 left-1 right-1 text-center text-[11px] text-white truncate px-1 bg-black/60 rounded">
 		{link.name}
 	</p>
 </div>

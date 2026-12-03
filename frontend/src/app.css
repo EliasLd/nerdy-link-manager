@@ -2,10 +2,19 @@
 
 :root {
 	color-scheme: dark;
+	/* Base application color, live-updated by the settings store */
+	--nlm-bg: #18181b;
+}
+
+/* Surfaces derived from the base color so the whole theme follows it */
+@theme {
+	--color-surface: color-mix(in srgb, var(--nlm-bg) 94%, white);
+	--color-input: color-mix(in srgb, var(--nlm-bg) 84%, white);
 }
 
 body {
-	@apply bg-gray-950 text-gray-100 antialiased;
+	@apply text-gray-100 antialiased;
+	background-color: var(--nlm-bg);
 	font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -19,11 +28,11 @@ body {
 }
 
 .input-nerd {
-	@apply px-3 py-2 rounded-lg bg-gray-900 border border-cyan-500/30 text-gray-100 outline-none focus:border-cyan-400;
+	@apply px-3 py-2 rounded-lg bg-input border border-white/25 text-gray-100 outline-none focus:border-white/70;
 }
 
 .btn-primary {
-	@apply px-4 py-2 rounded-lg bg-cyan-500/20 border border-cyan-400/40 hover:bg-cyan-500/30 text-cyan-200;
+	@apply px-4 py-2 rounded-lg bg-white/10 border border-white/40 hover:bg-white/20 text-white;
 }
 
 .btn-ghost {

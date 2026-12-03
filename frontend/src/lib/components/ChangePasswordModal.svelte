@@ -33,8 +33,8 @@
 </script>
 
 <div class="fixed inset-0 z-50 bg-black/55 backdrop-blur-[1px] grid place-items-center px-4" onclick={onBackdropClick}>
-	<div class="w-full max-w-md border border-cyan-500/30 bg-gray-950/95 rounded-2xl p-6 animate-[modalIn_.18s_ease-out]">
-		<h2 class="text-xl font-bold text-cyan-300 mb-1">Change password</h2>
+	<div class="w-full max-w-md border border-white/25 bg-surface rounded-2xl p-6 animate-[modalIn_.18s_ease-out]">
+		<h2 class="text-xl font-bold text-white mb-1">Change password</h2>
 		<p class="text-sm text-gray-400 mb-5">[auth] update://password</p>
 
 		<div class="space-y-3">

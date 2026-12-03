@@ -1,6 +1,6 @@
 const STORAGE_KEY = 'nlm-settings-v1';
 
-export const DEFAULT_BACKGROUND = '#18181B';
+export const DEFAULT_BACKGROUND = '#18181b';
 export const DEFAULT_LAYOUT = 'grouped';
 
 export type LayoutSetting = 'grouped' | 'sections' | 'unfolded';
