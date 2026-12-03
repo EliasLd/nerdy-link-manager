@@ -22,11 +22,11 @@
 </script>
 
 <div class="fixed inset-0 z-50 bg-black/55 backdrop-blur-[1px] grid place-items-center px-4" onclick={onBackdropClick}>
-	<div class="w-full max-w-lg border border-cyan-500/30 bg-gray-950/95 rounded-2xl p-5 animate-[modalIn_.18s_ease-out]">
+	<div class="w-full max-w-lg border border-white/25 bg-gray-950/95 rounded-2xl p-5 animate-[modalIn_.18s_ease-out]">
 		<div class="flex items-start justify-between gap-3">
 			<div class="min-w-0">
-				<h3 class="text-cyan-300 font-semibold truncate">{link.name}</h3>
-				<p class="text-sm text-cyan-500/90 break-all mt-1">{link.url}</p>
+				<h3 class="text-white font-semibold truncate">{link.name}</h3>
+				<p class="text-sm text-white/80 break-all mt-1">{link.url}</p>
 				{#if link.description}
 					<p class="text-gray-400 text-sm mt-2">{link.description}</p>
 				{/if}
@@ -35,7 +35,7 @@
 		</div>
 
 		<div class="flex items-center justify-between text-xs font-mono text-gray-400 mt-4">
-			<span>clicks: <span class="text-cyan-300">{link.clicks ?? 0}</span></span>
+			<span>clicks: <span class="text-white">{link.clicks ?? 0}</span></span>
 		</div>
 
 		<div class="mt-5 flex items-center justify-end gap-2">

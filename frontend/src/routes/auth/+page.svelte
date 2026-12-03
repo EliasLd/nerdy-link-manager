@@ -29,8 +29,8 @@
 </script>
 
 <main class="min-h-screen grid place-items-center px-4">
-	<div class="w-full max-w-md border border-cyan-500/30 bg-black/30 rounded-2xl p-6">
-		<h1 class="text-2xl font-bold text-cyan-300 mb-1">Nerdy Link Manager</h1>
+	<div class="w-full max-w-md border border-white/25 bg-black/30 rounded-2xl p-6">
+		<h1 class="text-2xl font-bold text-white mb-1">Nerdy Link Manager</h1>
 		<p class="text-sm text-gray-400 mb-5">[login] connect-to-service</p>
 
 		<div class="space-y-3">

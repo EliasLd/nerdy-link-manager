@@ -417,7 +417,7 @@
     {#if selectedFolder}
         <div class="mb-5 grid items-center gap-3 md:grid-cols-[auto_1fr_auto]">
             <button
-                class={`btn-ghost transition ${allLinksDragOver ? 'border-cyan-300/80 bg-cyan-500/10 text-cyan-200' : ''}`}
+                class={`btn-ghost transition ${allLinksDragOver ? 'border-white/80 bg-white/10 text-white' : ''}`}
                 onclick={clearFolderFilter}
                 ondragover={onAllLinksDragOver}
                 ondragleave={onAllLinksDragLeave}

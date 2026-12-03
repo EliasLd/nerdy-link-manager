@@ -220,7 +220,7 @@
 
 	{#if open && query.trim()}
         <div
-            class="absolute mt-2 w-full rounded-xl border border-cyan-500/30 bg-gray-950/95 shadow-xl p-2 max-h-80 overflow-auto"
+            class="absolute mt-2 w-full rounded-xl border border-white/25 bg-gray-950/95 shadow-xl p-2 max-h-80 overflow-auto"
         >
 			{#if query && results.length === 0}
 				<p class="text-gray-500 text-sm px-2 py-2">
@@ -230,7 +230,7 @@
 
 			{#each results as result (result.link.id)}
 				<button
-					class="w-full text-left px-2 py-2 rounded-lg hover:bg-cyan-500/10 transition flex items-center gap-3"
+					class="w-full text-left px-2 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3"
 					onclick={() => {
 						closeSearch();
 						dispatch('select', result.link);
@@ -245,7 +245,7 @@
 						/>
 					{:else}
 						<div
-							class="w-5 h-5 rounded-sm bg-cyan-500/20 border border-cyan-500/30"
+							class="w-5 h-5 rounded-sm bg-white/10 border border-white/25"
 						/>
 					{/if}
 
@@ -254,7 +254,7 @@
 							{#each result.nameSegments as segment}
 								<span
 									class={segment.match
-										? 'text-cyan-200 font-semibold'
+										? 'text-white font-semibold'
 										: ''}
 								>
 									{segment.text}
@@ -264,7 +264,7 @@
 
 						<div class="text-xs text-gray-400 truncate">
 							{#if result.folderName}
-								<span class="text-cyan-400/70 tracking-wide">{result.folderName}</span>
+								<span class="text-white/70 tracking-wide">{result.folderName}</span>
                                 {#if result.link.description}
                                     <span> - </span>
                                 {/if}
@@ -273,7 +273,7 @@
 								{#each result.descSegments as segment}
 									<span
 										class={segment.match
-											? 'text-cyan-200 font-semibold'
+											? 'text-white font-semibold'
 											: ''}
 									>
 										{segment.text}

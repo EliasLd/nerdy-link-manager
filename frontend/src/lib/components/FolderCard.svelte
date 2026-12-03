@@ -85,10 +85,10 @@
 
 <div
 class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-all duration-300 ease-out overflow-visible
-	shadow-[0_0_0_1px_rgba(34,211,238,0.15),0_0_18px_rgba(34,211,238,0.08)]
-	hover:shadow-[0_0_0_1px_rgba(34,211,238,0.45),0_0_26px_rgba(34,211,238,0.35)]
+	shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_0_18px_rgba(255,255,255,0.06)]
+	hover:shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_0_26px_rgba(255,255,255,0.16)]
 	hover:-translate-y-0.5 hover:scale-[1.02]
-	${dragOver ? 'border-cyan-300/80 bg-cyan-500/10' : 'border-cyan-500/25 hover:border-cyan-300/70'}`}
+	${dragOver ? 'border-white/80 bg-white/10' : 'border-white/20 hover:border-white/60'}`}
     role="button"
 	tabindex="0"
 	bind:this={rootRef}
@@ -98,7 +98,7 @@ class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-
 	ondrop={onDrop}
 >	
     <button
-		class="cursor-pointer absolute top-1.5 right-1.5 text-gray-400 hover:text-cyan-300 transition text-sm leading-none"
+		class="cursor-pointer absolute top-1.5 right-1.5 text-gray-400 hover:text-white transition text-sm leading-none"
 		onclick={(e) => { e.stopPropagation(); toggleMenu(); }}
 		aria-label="Open folder menu"
 	>
@@ -108,11 +108,11 @@ class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-
 	{#if menuOpen}
 		<div
 			bind:this={menuRef}
-			class="absolute z-[60] w-36 rounded-lg border border-cyan-500/30 bg-gray-950/95 p-1 shadow-xl"
+			class="absolute z-[60] w-36 rounded-lg border border-white/25 bg-gray-950/95 p-1 shadow-xl"
 			style={menuStyle}
 		>
 			<button
-				class="w-full text-left px-2 py-1.5 hover:bg-cyan-500/15 rounded"
+				class="w-full text-left px-2 py-1.5 hover:bg-white/10 rounded"
 				onclick={() => { closeMenu(); dispatch('rename', folder); }}
 			>
 				Rename
@@ -128,14 +128,14 @@ class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-
 	{/if}
 
     <div class="w-full aspect-square grid place-items-center">
-        <div class="w-12 h-12 text-cyan-300 grid place-items-center">
+        <div class="w-12 h-12 text-white grid place-items-center">
             <svg viewBox="0 0 24 24" class="w-9 h-9" fill="currentColor" aria-hidden="true">
                 <path d="M3 6.75A2.75 2.75 0 015.75 4h4.19c.73 0 1.43.29 1.95.81l.8.8c.19.19.45.3.72.3h4.84A2.75 2.75 0 0121 8.66v7.59A2.75 2.75 0 0118.25 19H5.75A2.75 2.75 0 013 16.25V6.75z"/>
             </svg>
         </div>
     </div>
 
-	<p class="absolute bottom-1 left-1 right-1 text-center text-[11px] text-cyan-300 truncate px-1 bg-black/60 rounded">
+	<p class="absolute bottom-1 left-1 right-1 text-center text-[11px] text-white truncate px-1 bg-black/60 rounded">
 	    {folder.name}
     </p>
 </div>
