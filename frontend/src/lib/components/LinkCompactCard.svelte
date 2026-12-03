@@ -216,7 +216,7 @@
 	{#if menuOpen}
 		<div
 			bind:this={menuRef}
-			class="absolute z-[60] w-44 rounded-lg border border-white/25 bg-gray-950/95 p-1 shadow-xl cursor-pointer"
+			class="absolute z-[60] w-44 rounded-lg border border-white/25 bg-surface p-1 shadow-xl cursor-pointer"
 			style={menuStyle}
 		>
 			<button class="w-full text-left px-2 py-1.5 hover:bg-white/10 rounded" onclick={() => { closeMenu(); dispatch('details', link); }}>Open details</button>

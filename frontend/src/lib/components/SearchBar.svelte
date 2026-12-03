@@ -220,7 +220,7 @@
 
 	{#if open && query.trim()}
         <div
-            class="absolute mt-2 w-full rounded-xl border border-white/25 bg-gray-950/95 shadow-xl p-2 max-h-80 overflow-auto"
+            class="absolute mt-2 w-full rounded-xl border border-white/25 bg-surface shadow-xl p-2 max-h-80 overflow-auto"
         >
 			{#if query && results.length === 0}
 				<p class="text-gray-500 text-sm px-2 py-2">

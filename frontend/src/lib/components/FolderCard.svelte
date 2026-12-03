@@ -108,7 +108,7 @@ class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-
 	{#if menuOpen}
 		<div
 			bind:this={menuRef}
-			class="absolute z-[60] w-36 rounded-lg border border-white/25 bg-gray-950/95 p-1 shadow-xl"
+			class="absolute z-[60] w-36 rounded-lg border border-white/25 bg-surface p-1 shadow-xl"
 			style={menuStyle}
 		>
 			<button

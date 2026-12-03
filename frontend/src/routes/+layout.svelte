@@ -8,8 +8,9 @@
 
 	// Hydrate browser-side preferences once at app root, then apply them
 	onMount(() => settings.load());
+	// Reflect the chosen background on the page and its derived surfaces
 	$effect(() => {
-		document.body.style.backgroundColor = settings.background;
+		document.documentElement.style.setProperty('--nlm-bg', settings.background);
 	});
 </script>
 
