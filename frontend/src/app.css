@@ -9,6 +9,15 @@ body {
 	font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* Scale the whole rem-based UI up a bit on big screens */
+@media (min-width: 1280px) {
+	html { font-size: 17.5px; }
+}
+
+@media (min-width: 1600px) {
+	html { font-size: 18px; }
+}
+
 .input-nerd {
 	@apply px-3 py-2 rounded-lg bg-gray-900 border border-cyan-500/30 text-gray-100 outline-none focus:border-cyan-400;
 }
