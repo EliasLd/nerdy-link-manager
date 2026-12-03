@@ -452,7 +452,7 @@
 	{#if loading}
 		<p class="text-gray-400">Loading...</p>
 	{:else}
-		<div class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-2">
+		<div class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2">
 			{#if selectedFolder}
 				{#each folders as folder (folder.id)}
 					{#if folder.id === selectedFolder.id}
