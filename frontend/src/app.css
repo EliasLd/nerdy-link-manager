@@ -5,7 +5,9 @@
 }
 
 body {
-	@apply bg-gray-950 text-gray-100 antialiased;
+	@apply text-gray-100 antialiased;
+	/* Fallback for first paint, overridden dynamically by the settings store */
+	background-color: #18181b;
 	font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 

@@ -6,8 +6,11 @@
 
 	let { children } = $props();
 
-	// Hydrate browser-side preferences once at app root
+	// Hydrate browser-side preferences once at app root, then apply them
 	onMount(() => settings.load());
+	$effect(() => {
+		document.body.style.backgroundColor = settings.background;
+	});
 </script>
 
 <svelte:head>

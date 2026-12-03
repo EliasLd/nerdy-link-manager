@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount } from 'svelte';
+	import { DEFAULT_BACKGROUND, settings } from '$lib/settings.svelte';
 
 	const dispatch = createEventDispatcher<{
 		close: void;
@@ -7,6 +8,47 @@
 		changePassword: void;
 		logout: void;
 	}>();
+
+	// Classic dark greys, first entry is the app default
+	const PRESET_COLORS = [
+		'#18181b',
+		'#1e1f22',
+		'#17191e',
+		'#0f1115',
+		'#1c1917',
+		'#101418',
+		'#0b0e14',
+		'#202124'
+	];
+
+	let hexInput = $state(settings.background);
+	let hexError = $state('');
+
+	// Keep the field in sync when the background changes from a preset click
+	$effect(() => {
+		hexInput = settings.background;
+	});
+
+	function applyHexInput() {
+		const value = hexInput.trim();
+		hexError = '';
+
+		if (!value) return;
+
+		// Stay silent while it can still be a #RRGGBB being typed
+		if (/^#[0-9a-f]*$/i.test(value) && value.length < 7) return;
+
+		if (!/^#[0-9a-f]{6}$/i.test(value)) {
+			hexError = 'Invalid hex color (use #RRGGBB).';
+			return;
+		}
+
+		settings.setBackground(value.toLowerCase());
+	}
+
+	function isCurrentBackground(color: string) {
+		return settings.background.toLowerCase() === color.toLowerCase();
+	}
 
 	function close() { dispatch('close'); }
 	function onBackdropClick(e: MouseEvent) { if (e.target === e.currentTarget) close(); }
@@ -47,7 +89,40 @@
 
 		<div class="mt-5">
 			<p class="text-xs uppercase tracking-widest text-gray-500 mb-2">Settings</p>
-			<p class="text-sm text-gray-500">Background color and layout options will land here.</p>
+
+			<p class="text-sm text-gray-400 mb-2">Background color</p>
+			<div class="flex items-center gap-2 mb-3">
+				<button
+					type="button"
+					title="Default background"
+					class={`w-7 h-7 rounded-md border transition ${isCurrentBackground(DEFAULT_BACKGROUND) ? 'border-white/70' : 'border-white/30 hover:border-white/60'}`}
+					style={`background-color: ${DEFAULT_BACKGROUND}`}
+					onclick={() => settings.setBackground(DEFAULT_BACKGROUND)}
+					aria-label="Reset to default background color"
+				></button>
+
+				{#each PRESET_COLORS as color (color)}
+					<button
+						type="button"
+						class={`w-7 h-7 rounded-md border transition ${isCurrentBackground(color) ? 'border-white/70' : 'border-white/30 hover:border-white/60'}`}
+						style={`background-color: ${color}`}
+						onclick={() => settings.setBackground(color)}
+						aria-label={`Use ${color} as background`}
+					></button>
+				{/each}
+			</div>
+
+			<input
+				class="w-full input-nerd"
+				placeholder="#RRGGBB"
+				bind:value={hexInput}
+				oninput={applyHexInput}
+			/>
+			{#if hexError}
+				<p class="text-red-400 text-xs mt-1.5">{hexError}</p>
+			{/if}
+
+			<p class="text-xs text-gray-500 mt-4">Layout options land in an upcoming update.</p>
 		</div>
 	</div>
 </div>
