@@ -16,6 +16,7 @@
 	import ChangePasswordModal from '$lib/components/ChangePasswordModal.svelte';
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
     import Clock from '$lib/components/Clock.svelte';
+    import { settings } from '$lib/settings.svelte';
 
 	let links = $state<LinkItem[]>([]);
     let allLinks = $state<LinkItem[]>([]);
@@ -41,6 +42,12 @@
 	let folderActionTarget = $state<FolderItem | null>(null);
 
 	let visibleLinks = $state<LinkItem[]>([]);
+
+	// Layout sources for the main dashboard view (allLinks is always the full list)
+	let looseLinks = $derived(allLinks.filter((l) => !l.folderId));
+	let linksByFolder = $derived(
+		new Map(folders.map((f) => [f.id, allLinks.filter((l) => l.folderId === f.id)]))
+	);
 
     onMount(() => {
         // Keep onMount callback sync so Svelte picks up the returned cleanup
@@ -460,68 +467,112 @@
         </div>
     {/if}
 
+	{#snippet linkCard(link: LinkItem)}
+		<LinkCompactCard
+			{link}
+			on:open={(e) => openLink(e.detail)}
+			on:details={(e) => openDetails(e.detail)}
+			on:edit={(e) => openEdit(e.detail)}
+			on:addToFolder={(e) => openAddToFolder(e.detail)}
+			on:delete={(e) => openDelete(e.detail)}
+			on:removeFromFolder={(e) => removeFromFolder(e.detail)}
+			on:iconError={(e) => (error = e.detail)}
+			on:iconUpdated={() => loadAll(selectedFolder?.id ?? null)}
+		/>
+	{/snippet}
+
 	{#if loading}
 		<p class="text-gray-400">Loading...</p>
-	{:else}
+	{:else if selectedFolder}
 		<div class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2">
-			{#if selectedFolder}
-				{#each folders as folder (folder.id)}
-					{#if folder.id === selectedFolder.id}
-                        <FolderCard
-                            folder={folder}
-                            on:open={(e) => openFolder(e.detail)}
-                            on:rename={(e) => openRenameFolder(e.detail)}
-                            on:delete={(e) => openDeleteFolder(e.detail)}
-                            on:dropLink={dropLinkOnFolder}
-                        />
-						{#each visibleLinks as link (link.id)}
-							<LinkCompactCard
-                                {link}
-                                on:open={(e) => openLink(e.detail)}
-                                on:details={(e) => openDetails(e.detail)}
-                                on:edit={(e) => openEdit(e.detail)}
-                                on:addToFolder={(e) => openAddToFolder(e.detail)}
-                                on:delete={(e) => openDelete(e.detail)}
-                                on:removeFromFolder={(e) => removeFromFolder(e.detail)}
-                                on:iconError={(e) => (error = e.detail)}
-                                on:iconUpdated={() => loadAll(selectedFolder?.id ?? null)}
-                            />						
-                        {/each}
-					{:else}
-						<FolderCard
-							folder={folder}
-							on:open={(e) => openFolder(e.detail)}
-							on:rename={(e) => openRenameFolder(e.detail)}
-							on:delete={(e) => openDeleteFolder(e.detail)}
-                            on:dropLink={dropLinkOnFolder}
-						/>
-					{/if}
-				{/each}
-			{:else}
-				{#each folders as folder (folder.id)}
+			{#each folders as folder (folder.id)}
+				{#if folder.id === selectedFolder.id}
 					<FolderCard
 						folder={folder}
 						on:open={(e) => openFolder(e.detail)}
 						on:rename={(e) => openRenameFolder(e.detail)}
 						on:delete={(e) => openDeleteFolder(e.detail)}
-                        on:dropLink={dropLinkOnFolder}
+						on:dropLink={dropLinkOnFolder}
 					/>
+					{#each visibleLinks as link (link.id)}
+						{@render linkCard(link)}
+					{/each}
+				{:else}
+					<FolderCard
+						folder={folder}
+						on:open={(e) => openFolder(e.detail)}
+						on:rename={(e) => openRenameFolder(e.detail)}
+						on:delete={(e) => openDeleteFolder(e.detail)}
+						on:dropLink={dropLinkOnFolder}
+					/>
+				{/if}
+			{/each}
+		</div>
+	{:else if settings.layout === 'sections'}
+		<div class="mb-6">
+			<div class="flex items-center gap-3 mb-2">
+				<span class="text-sm font-semibold text-gray-300">unsorted</span>
+				<span class="text-xs text-gray-500">{looseLinks.length} links</span>
+				<span class="flex-1 h-px bg-white/10"></span>
+			</div>
+			<div class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2">
+				{#each looseLinks as link (link.id)}
+					{@render linkCard(link)}
 				{/each}
+			</div>
+		</div>
 
-				{#each visibleLinks as link (link.id)}
-					<LinkCompactCard
-                        {link}
-                        on:open={(e) => openLink(e.detail)}
-                        on:details={(e) => openDetails(e.detail)}
-                        on:edit={(e) => openEdit(e.detail)}
-                        on:addToFolder={(e) => openAddToFolder(e.detail)}
-                        on:delete={(e) => openDelete(e.detail)}
-                        on:removeFromFolder={(e) => removeFromFolder(e.detail)}
-                        on:iconError={(e) => (error = e.detail)}
-                        on:iconUpdated={() => loadAll(selectedFolder?.id ?? null)}
-                    />
+		{#each folders as folder (folder.id)}
+			<div class="mb-6">
+				<button
+					class="flex w-full items-center gap-3 mb-2 text-left cursor-pointer group"
+					onclick={() => openFolder(folder)}
+					title="Open folder"
+				>
+					<span class="text-sm font-semibold text-gray-300 group-hover:text-white transition">{folder.name}</span>
+					<span class="text-xs text-gray-500">{linksByFolder.get(folder.id)?.length ?? 0} links</span>
+					<span class="flex-1 h-px bg-white/10 group-hover:bg-white/25 transition"></span>
+				</button>
+				<div class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2">
+					{#each linksByFolder.get(folder.id) ?? [] as link (link.id)}
+						{@render linkCard(link)}
+					{/each}
+				</div>
+			</div>
+		{/each}
+	{:else if settings.layout === 'unfolded'}
+		<div class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2">
+			{#each looseLinks as link (link.id)}
+				{@render linkCard(link)}
+			{/each}
+			{#each folders as folder (folder.id)}
+				<FolderCard
+					folder={folder}
+					on:open={(e) => openFolder(e.detail)}
+					on:rename={(e) => openRenameFolder(e.detail)}
+					on:delete={(e) => openDeleteFolder(e.detail)}
+					on:dropLink={dropLinkOnFolder}
+				/>
+				{#each linksByFolder.get(folder.id) ?? [] as link (link.id)}
+					{@render linkCard(link)}
 				{/each}
-			{/if}
+			{/each}
+		</div>
+	{:else}
+		<div class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2">
+			{#each folders as folder (folder.id)}
+				<FolderCard
+					folder={folder}
+					on:open={(e) => openFolder(e.detail)}
+					on:rename={(e) => openRenameFolder(e.detail)}
+					on:delete={(e) => openDeleteFolder(e.detail)}
+					on:dropLink={dropLinkOnFolder}
+				/>
+			{/each}
+
+			{#each visibleLinks as link (link.id)}
+				{@render linkCard(link)}
+			{/each}
 		</div>
 	{/if}
 </main>

@@ -1,6 +1,13 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount } from 'svelte';
-	import { DEFAULT_BACKGROUND, settings } from '$lib/settings.svelte';
+	import { DEFAULT_BACKGROUND, settings, type LayoutSetting } from '$lib/settings.svelte';
+
+	// description shown under the segmented control for the selected option
+	const LAYOUT_OPTIONS: Array<{ value: LayoutSetting; label: string; description: string }> = [
+		{ value: 'grouped', label: 'Grouped', description: 'Folder cards first, then un-foldered links.' },
+		{ value: 'sections', label: 'Sections', description: 'One section per folder, un-foldered links on top.' },
+		{ value: 'unfolded', label: 'Unfolded', description: 'One grid, folder cards inline with their links.' }
+	];
 
 	const dispatch = createEventDispatcher<{
 		close: void;
@@ -122,7 +129,22 @@
 				<p class="text-red-400 text-xs mt-1.5">{hexError}</p>
 			{/if}
 
-			<p class="text-xs text-gray-500 mt-4">Layout options land in an upcoming update.</p>
+			<p class="text-sm text-gray-400 mt-4 mb-2">Layout</p>
+			<div class="grid grid-cols-3 gap-1 rounded-lg border border-white/20 bg-input p-1">
+				{#each LAYOUT_OPTIONS as option (option.value)}
+					<button
+						type="button"
+						class={`px-2 py-1.5 rounded-md text-sm font-semibold transition ${settings.layout === option.value ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-gray-200'}`}
+						onclick={() => settings.setLayout(option.value)}
+						aria-pressed={settings.layout === option.value}
+					>
+						{option.label}
+					</button>
+				{/each}
+			</div>
+			<p class="text-xs text-gray-500 mt-1.5">
+				{LAYOUT_OPTIONS.find((o) => o.value === settings.layout)?.description}
+			</p>
 		</div>
 	</div>
 </div>
