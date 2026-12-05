@@ -56,3 +56,30 @@ func (s *FolderService) DeleteFolder(ctx context.Context, userID, folderID int64
 	}
 	return err
 }
+
+// ReorderFolders applies a folder ordering sent by the client; the payload
+// must cover exactly the user's folders.
+func (s *FolderService) ReorderFolders(ctx context.Context, userID int64, orderedIDs []int64) error {
+	if !validIDList(orderedIDs) {
+		return ErrInvalidReorder
+	}
+
+	folders, err := s.repo.FindAll(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if len(folders) != len(orderedIDs) {
+		return ErrInvalidReorder
+	}
+	known := make(map[int64]struct{}, len(folders))
+	for _, f := range folders {
+		known[f.ID] = struct{}{}
+	}
+	for _, id := range orderedIDs {
+		if _, ok := known[id]; !ok {
+			return ErrInvalidReorder
+		}
+	}
+
+	return s.repo.Reorder(ctx, userID, orderedIDs)
+}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount, tick } from 'svelte';
 	import type { FolderItem } from '$lib/types';
+	import { dragState, DRAG_FOLDER_PREFIX, idFromPayload } from '$lib/dnd.svelte';
 
 	let { folder }: { folder: FolderItem } = $props();
 
@@ -53,6 +54,8 @@
     let dragOver = $state(false);
 
     function onDragOver(e: DragEvent) {
+        // Only link drops are handled here; folder drags are handled by the page
+        if (dragState.kind !== 'link') return;
         e.preventDefault();
         dragOver = true;
         if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
@@ -64,9 +67,22 @@
 
     function onDrop(e: DragEvent) {
         e.preventDefault();
-        dragOver = false;
-        const linkId = e.dataTransfer?.getData('text/plain');
-        if (linkId) dispatch('dropLink', { linkId, folder });
+        const payload = idFromPayload(e.dataTransfer?.getData('text/plain'));
+        if (payload && payload.kind === 'link') {
+            // link drops are fully handled here; the page handles folder drops
+            e.stopPropagation();
+            dragOver = false;
+            dispatch('dropLink', { linkId: payload.id, folder });
+        } else {
+            dragOver = false;
+        }
+    }
+
+    function onDragStart(e: DragEvent) {
+        if (!e.dataTransfer) return;
+        e.dataTransfer.setData('text/plain', `${DRAG_FOLDER_PREFIX}${folder.id}`);
+        e.dataTransfer.effectAllowed = 'move';
+        dragState.start('folder', folder.id);
     }
 
 	onMount(() => {
@@ -88,11 +104,15 @@ class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-
 	shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_0_18px_rgba(255,255,255,0.06)]
 	hover:shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_0_26px_rgba(255,255,255,0.16)]
 	hover:-translate-y-0.5 hover:scale-[1.02]
-	${dragOver ? 'border-white/80 bg-white/10' : 'border-white/20 hover:border-white/60'}`}
+	${dragOver ? 'border-white/80 bg-white/10' : 'border-white/20 hover:border-white/60'}
+	${dragState.kind === 'folder' && dragState.id === folder.id ? 'opacity-40' : ''}`}
     role="button"
 	tabindex="0"
 	bind:this={rootRef}
 	onclick={() => dispatch('open', folder)}
+	draggable="true"
+	ondragstart={onDragStart}
+	ondragend={() => dragState.clear()}
 	ondragover={onDragOver}
 	ondragleave={onDragLeave}
 	ondrop={onDrop}

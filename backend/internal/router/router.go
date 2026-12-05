@@ -39,6 +39,16 @@ func New(
 
 	// link detail routes: /links/{id}
 	mux.Handle("/api/links/", authMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// PUT /links/reorder
+		if r.URL.Path == "/api/links/reorder" {
+			if r.Method == http.MethodPut {
+				LinkHandler.ReorderLinks(w, r)
+			} else {
+				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			}
+			return
+		}
+
 		// /links/{id}/click
 		if strings.HasSuffix(r.URL.Path, "/click") {
 			if r.Method == http.MethodPost {
@@ -74,6 +84,16 @@ func New(
 	})))
 
 	mux.Handle("/api/folders/", authMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// PUT /folders/reorder
+		if r.URL.Path == "/api/folders/reorder" {
+			if r.Method == http.MethodPut {
+				folderHandler.ReorderFolders(w, r)
+			} else {
+				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			}
+			return
+		}
+
 		switch r.Method {
 		case http.MethodPut:
 			folderHandler.UpdateFolder(w, r)

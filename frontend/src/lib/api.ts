@@ -161,6 +161,21 @@ export const api = {
   deleteLink: (id: string) =>
     request<void>(`/api/links/${id}`, { method: 'DELETE' }),
 
+  reorderLinks: (folderId: string | null, orderedIds: string[]) =>
+    request<void>('/api/links/reorder', {
+      method: 'PUT',
+      body: JSON.stringify({
+        folder_id: folderId != null ? Number(folderId) : null,
+        link_ids: orderedIds.map(Number)
+      })
+    }),
+
+  reorderFolders: (orderedIds: string[]) =>
+    request<void>('/api/folders/reorder', {
+      method: 'PUT',
+      body: JSON.stringify({ folder_ids: orderedIds.map(Number) })
+    }),
+
   updateFolder: async (id: string, payload: UpdateFolderPayload): Promise<FolderItem> => {
     const raw = await request<BackendFolder>(`/api/folders/${id}`, {
       method: 'PUT',

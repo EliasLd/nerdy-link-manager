@@ -10,10 +10,11 @@ import (
 )
 
 var (
-	ErrInvalidURL   = errors.New("invalid URL format")
-	ErrEmptyTitle   = errors.New("title cannot be empty")
-	ErrLinkNotFound = errors.New("link not found")
-	ErrIconTooLarge = errors.New("custom icon too large")
+	ErrInvalidURL     = errors.New("invalid URL format")
+	ErrEmptyTitle     = errors.New("title cannot be empty")
+	ErrLinkNotFound   = errors.New("link not found")
+	ErrIconTooLarge   = errors.New("custom icon too large")
+	ErrInvalidReorder = errors.New("invalid reorder payload")
 )
 
 const maxIconLen = 300_000
@@ -170,6 +171,43 @@ func (s *LinkService) GetLinkWithStats(ctx context.Context, userID int64, linkID
 
 func (s *LinkService) GetAllLinksWithStats(ctx context.Context, userID int64, folderID *int64) ([]repositories.LinkWithStats, error) {
 	return s.repo.GetAllLinksWithStats(ctx, userID, folderID)
+}
+
+// ReorderLinks applies a full container ordering sent by the client
+// (folderID nil = loose links).
+func (s *LinkService) ReorderLinks(ctx context.Context, userID int64, folderID *int64, orderedIDs []int64) error {
+	if !validIDList(orderedIDs) {
+		return ErrInvalidReorder
+	}
+
+	if folderID != nil {
+		if _, err := s.folderRepo.FindByID(ctx, userID, *folderID); err != nil {
+			return ErrFolderNotFound
+		}
+	}
+
+	if err := s.repo.Reorder(ctx, userID, folderID, orderedIDs); err != nil {
+		if errors.Is(err, repositories.ErrUnknownIDs) {
+			return ErrInvalidReorder
+		}
+		return err
+	}
+	return nil
+}
+
+// validIDList rejects empty and duplicate id lists.
+func validIDList(ids []int64) bool {
+	if len(ids) == 0 {
+		return false
+	}
+	seen := make(map[int64]struct{}, len(ids))
+	for _, id := range ids {
+		if _, dup := seen[id]; dup {
+			return false
+		}
+		seen[id] = struct{}{}
+	}
+	return true
 }
 
 func validateURL(rawURL string) error {
