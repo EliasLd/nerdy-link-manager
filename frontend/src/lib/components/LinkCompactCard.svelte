@@ -3,6 +3,7 @@
 	import type { LinkItem } from '$lib/types';
 	import { getFaviconCandidates } from '$lib/favicon';
 	import { api } from '$lib/api';
+	import { DRAG_LINK_PREFIX, dragState } from '$lib/dnd.svelte';
 
 	let { link }: { link: LinkItem } = $props();
 
@@ -138,8 +139,9 @@
 
 	function onDragStart(e: DragEvent) {
 		if (!e.dataTransfer) return;
-		e.dataTransfer.setData('text/plain', link.id);
+		e.dataTransfer.setData('text/plain', `${DRAG_LINK_PREFIX}${link.id}`);
 		e.dataTransfer.effectAllowed = 'move';
+		dragState.start('link', link.id);
 	}
 
     async function onIconFile(e: Event) {
@@ -204,7 +206,8 @@
     bind:this={rootRef}
 	draggable="true"
 	ondragstart={onDragStart}
->	
+	ondragend={() => dragState.clear()}
+>
     <button
 		class="absolute top-1.5 right-1.5 text-gray-400 hover:text-white transition text-lg leading-none cursor-pointer"
 		onclick={toggleMenu}

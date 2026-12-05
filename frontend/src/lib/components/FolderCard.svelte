@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount, tick } from 'svelte';
 	import type { FolderItem } from '$lib/types';
+	import { dragState, idFromPayload } from '$lib/dnd.svelte';
 
 	let { folder }: { folder: FolderItem } = $props();
 
@@ -53,6 +54,8 @@
     let dragOver = $state(false);
 
     function onDragOver(e: DragEvent) {
+        // Only link drops are handled here; folder drags are handled by the page
+        if (dragState.kind !== 'link') return;
         e.preventDefault();
         dragOver = true;
         if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
@@ -64,9 +67,12 @@
 
     function onDrop(e: DragEvent) {
         e.preventDefault();
+        // The page handles folder drops on the surrounding containers
+        e.stopPropagation();
         dragOver = false;
-        const linkId = e.dataTransfer?.getData('text/plain');
-        if (linkId) dispatch('dropLink', { linkId, folder });
+        const payload = idFromPayload(e.dataTransfer?.getData('text/plain'));
+        if (!payload || payload.kind !== 'link') return;
+        dispatch('dropLink', { linkId: payload.id, folder });
     }
 
 	onMount(() => {
