@@ -170,6 +170,12 @@ export const api = {
       })
     }),
 
+  reorderFolders: (orderedIds: string[]) =>
+    request<void>('/api/folders/reorder', {
+      method: 'PUT',
+      body: JSON.stringify({ folder_ids: orderedIds.map(Number) })
+    }),
+
   updateFolder: async (id: string, payload: UpdateFolderPayload): Promise<FolderItem> => {
     const raw = await request<BackendFolder>(`/api/folders/${id}`, {
       method: 'PUT',

@@ -18,7 +18,7 @@
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
     import Clock from '$lib/components/Clock.svelte';
     import { settings } from '$lib/settings.svelte';
-    import { dragState, idFromPayload } from '$lib/dnd.svelte';
+    import { dragState, idFromPayload, DRAG_FOLDER_PREFIX } from '$lib/dnd.svelte';
 
 	let links = $state<LinkItem[]>([]);
     let allLinks = $state<LinkItem[]>([]);
@@ -58,6 +58,20 @@
 	let idToLink = $derived(new Map(allLinks.map((l) => [l.id, l])));
 	// Container key of the folder drill-down ('' renders nothing)
 	let drillKey = $derived(selectedFolder?.id ?? '');
+
+	// ---- folder reorder ----
+	// One global folder order, previewed here while a folder is dragged
+	let folderPreview = $state<string[] | null>(null);
+
+	let folderOrder = $derived(folders.map((f) => f.id));
+	let folderById = $derived(new Map(folders.map((f) => [f.id, f])));
+	let foldersInOrder = $derived(
+		folderPreview
+			? folderPreview
+					.map((id) => folderById.get(id))
+					.filter((f): f is FolderItem => !!f)
+			: folders
+	);
 
     onMount(() => {
         // Keep onMount callback sync so Svelte picks up the returned cleanup
@@ -471,14 +485,91 @@
     // Allow drops on the grid itself (gaps and empty containers); the preview
     // set by card dragovers stays sticky
     function onGridDragOver(e: DragEvent) {
-        if (dragState.kind !== 'link') return;
+        if (!dragState.kind) return;
         e.preventDefault();
     }
 
     function onGridDrop(e: DragEvent, gridKey: string | null) {
-        if (dragState.kind !== 'link') return;
         e.preventDefault();
-        finalizeLinkDrop(gridKey);
+        if (dragState.kind === 'link') finalizeLinkDrop(gridKey);
+        else if (dragState.kind === 'folder') finalizeFolderDrop();
+    }
+
+    // ---- folder reorder previews ----
+
+    function isDraggedFolder(folder: FolderItem) {
+        return dragState.kind === 'folder' && dragState.id === folder.id;
+    }
+
+    function finalizeFolderDrop() {
+        const next = folderPreview;
+        if (!next) return;
+        if (sameIds(next, folderOrder)) {
+            folderPreview = null;
+            return;
+        }
+
+        // Same deferred commit as links: the preview stays in place and the
+        // reorder applies once the drag lifecycle is done
+        dndCommitPending = true;
+        dragState.clear();
+
+        setTimeout(() => {
+            dndCommitPending = false;
+            folderPreview = null;
+
+            folders = next
+                .map((id) => folderById.get(id))
+                .filter((f): f is FolderItem => !!f);
+
+            api.reorderFolders(next)
+                .then(() => loadAll(selectedFolder?.id ?? null, true))
+                .catch((err) => {
+                    error = err instanceof Error ? err.message : 'Failed to reorder folders';
+                    setTimeout(() => (error = ''), 4000);
+                    loadAll(selectedFolder?.id ?? null);
+                });
+        }, 0);
+    }
+
+    // Folder surfaces (cards and section headers) slide neighbours aside; only
+    // folders react to these dragovers, links keep their own handling
+    function onFolderDragOver(e: DragEvent, index: number) {
+        if (dragState.kind !== 'folder' || !dragState.id) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+
+        const order = folderPreview ?? folderOrder;
+        const from = order.indexOf(dragState.id);
+        if (from === -1) return;
+
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width - 0.5;
+        const relY = (e.clientY - rect.top) / rect.height - 0.5;
+        const insertAfter = Math.abs(relX) > Math.abs(relY) ? relX > 0 : relY > 0;
+        const target = insertAfter ? index + 1 : index;
+        if (target === from || target === from + 1) return;
+
+        const moved = order.slice();
+        const [dragged] = moved.splice(from, 1);
+        moved.splice(target > from ? target - 1 : target, 0, dragged);
+        folderPreview = moved;
+    }
+
+    // Section headers are page markup, so their drag source lives here too
+    function startFolderDrag(e: DragEvent, folderId: string) {
+        if (!e.dataTransfer) return;
+        e.dataTransfer.setData('text/plain', `${DRAG_FOLDER_PREFIX}${folderId}`);
+        e.dataTransfer.effectAllowed = 'move';
+        dragState.start('folder', folderId);
+    }
+
+    function onFolderSurfaceDrop(e: DragEvent) {
+        if (dragState.kind !== 'folder') return;
+        e.preventDefault();
+        e.stopPropagation();
+        finalizeFolderDrop();
     }
 
     function clearLinkPreview() {
@@ -494,7 +585,11 @@
 
     function clearAllDnd() {
         if (dndCommitPending) return;
+        // sources without their own dragend handler (section headers) rely on
+        // this to reset the shared drag state after a cancelled drag
+        dragState.clear();
         clearLinkPreview();
+        folderPreview = null;
     }
 
     function sameIds(a: string[], b: string[]) {
@@ -726,12 +821,16 @@
 			</div>
 		</div>
 
-		{#each folders as folder (folder.id)}
-			<div class="mb-6">
+		{#each foldersInOrder as folder, fi (folder.id)}
+			<div class="mb-6" animate:flip={{ duration: 150 }}>
 				<button
-					class="flex w-full items-center gap-3 mb-2 text-left cursor-pointer group"
+					class={`flex w-full items-center gap-3 mb-2 text-left cursor-pointer group ${isDraggedFolder(folder) ? 'opacity-40' : ''}`}
 					onclick={() => openFolder(folder)}
 					title="Open folder"
+					draggable="true"
+					ondragstart={(e) => startFolderDrag(e, folder.id)}
+					ondragover={(e) => onFolderDragOver(e, fi)}
+					ondrop={onFolderSurfaceDrop}
 				>
 					<span class="text-sm font-semibold text-gray-300 group-hover:text-white transition">{folder.name}</span>
 					<span class="text-xs text-gray-500">{containerLinks(folder.id).length} links</span>
@@ -769,14 +868,16 @@
 					{@render linkCard(link)}
 				</div>
 			{/each}
-			{#each folders as folder (folder.id)}
-				<FolderCard
-					folder={folder}
-					on:open={(e) => openFolder(e.detail)}
-					on:rename={(e) => openRenameFolder(e.detail)}
-					on:delete={(e) => openDeleteFolder(e.detail)}
-					on:dropLink={dropLinkOnFolder}
-				/>
+			{#each foldersInOrder as folder, fi (folder.id)}
+				<div ondragover={(e) => onFolderDragOver(e, fi)} ondrop={onFolderSurfaceDrop}>
+					<FolderCard
+						folder={folder}
+						on:open={(e) => openFolder(e.detail)}
+						on:rename={(e) => openRenameFolder(e.detail)}
+						on:delete={(e) => openDeleteFolder(e.detail)}
+						on:dropLink={dropLinkOnFolder}
+					/>
+				</div>
 				{#each containerLinks(folder.id) as link, i (link.id)}
 					<div
 						animate:flip={{ duration: 150 }}
@@ -794,14 +895,16 @@
 			ondragover={onGridDragOver}
 			ondrop={(e) => onGridDrop(e, null)}
 		>
-			{#each folders as folder (folder.id)}
-				<FolderCard
-					folder={folder}
-					on:open={(e) => openFolder(e.detail)}
-					on:rename={(e) => openRenameFolder(e.detail)}
-					on:delete={(e) => openDeleteFolder(e.detail)}
-					on:dropLink={dropLinkOnFolder}
-				/>
+			{#each foldersInOrder as folder, fi (folder.id)}
+				<div animate:flip={{ duration: 150 }} ondragover={(e) => onFolderDragOver(e, fi)} ondrop={onFolderSurfaceDrop}>
+					<FolderCard
+						folder={folder}
+						on:open={(e) => openFolder(e.detail)}
+						on:rename={(e) => openRenameFolder(e.detail)}
+						on:delete={(e) => openDeleteFolder(e.detail)}
+						on:dropLink={dropLinkOnFolder}
+					/>
+				</div>
 			{/each}
 
 			{#each containerLinks('main') as link, i (link.id)}
