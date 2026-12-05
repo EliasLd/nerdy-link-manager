@@ -3,8 +3,46 @@ package repositories
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"time"
 )
+
+var ErrUnknownIDs = errors.New("reorder refers to unknown or foreign ids")
+
+// dbRunner lets shared helpers run on both *sql.DB and *sql.Tx.
+type dbRunner interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// nextLinkPosition computes the position of a link added to the top of its
+// container: one below the current minimum, or 0 when the container is empty.
+func nextLinkPosition(ctx context.Context, runner dbRunner, userID int64, folderID *int64) (int64, error) {
+	q := `SELECT MIN(position) FROM links WHERE user_id = ?`
+	args := []any{userID}
+	if folderID != nil {
+		q += ` AND folder_id = ?`
+		args = append(args, *folderID)
+	}
+
+	var minPos sql.NullInt64
+	if err := runner.QueryRowContext(ctx, q, args...).Scan(&minPos); err != nil {
+		return 0, err
+	}
+	if !minPos.Valid {
+		return 0, nil
+	}
+	return minPos.Int64 - 1, nil
+}
+
+// nullInt64Equals compares a stored folder_id (which may be NULL) with a
+// target *int64 (nil meaning loose links).
+func nullInt64Equals(n sql.NullInt64, v *int64) bool {
+	if !n.Valid {
+		return v == nil
+	}
+	return v != nil && n.Int64 == *v
+}
 
 type Link struct {
 	ID          int64     `json:"id"`
@@ -33,6 +71,10 @@ type LinkRepository interface {
 	RecordClick(ctx context.Context, userID int64, linkID int64) error
 	GetLinkStats(ctx context.Context, userID int64, linkID int64) (*LinkWithStats, error)
 	GetAllLinksWithStats(ctx context.Context, userID int64, folderID *int64) ([]LinkWithStats, error)
+
+	// Reorder assigns positions 0..n-1 following orderedIDs and moves every
+	// link into the destination container (folderID nil = loose links).
+	Reorder(ctx context.Context, userID int64, folderID *int64, orderedIDs []int64) error
 }
 
 type sqliteLinkRepository struct {
@@ -45,11 +87,17 @@ func NewLinkRepository(db *sql.DB) LinkRepository {
 
 func (r *sqliteLinkRepository) Create(ctx context.Context, userID int64, title, url string, description *string, folderID *int64, customIcon *string, faviconURL *string) (*Link, error) {
 	query := `
-		INSERT INTO links(title, url, description, user_id, folder_id, custom_icon, favicon_url)
-		VALUES (?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO links(title, url, description, user_id, folder_id, custom_icon, favicon_url, position)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 	`
 
-	result, err := r.db.ExecContext(ctx, query, title, url, description, userID, folderID, customIcon, faviconURL)
+	// New links land on top of their container
+	position, err := nextLinkPosition(ctx, r.db, userID, folderID)
+	if err != nil {
+		return nil, err
+	}
+
+	result, err := r.db.ExecContext(ctx, query, title, url, description, userID, folderID, customIcon, faviconURL, position)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +159,7 @@ func (r *sqliteLinkRepository) FindAll(ctx context.Context, userID int64, folder
 		args = append(args, *folderID)
 	}
 
-	query += ` ORDER BY created_at DESC`
+	query += ` ORDER BY position ASC, created_at DESC`
 
 	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -153,13 +201,39 @@ func (r *sqliteLinkRepository) FindAll(ctx context.Context, userID int64, folder
 }
 
 func (r *sqliteLinkRepository) Update(ctx context.Context, userID int64, id int64, title, url string, description *string, folderID *int64, customIcon *string, faviconURL *string) (*Link, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	// A link moving to another container lands on top of it
+	var currentFolderID sql.NullInt64
+	if err := tx.QueryRowContext(ctx,
+		`SELECT folder_id FROM links WHERE id = ? AND user_id = ?`, id, userID,
+	).Scan(&currentFolderID); err != nil {
+		return nil, err
+	}
+
 	query := `
 		UPDATE links
 		SET title = ?, url = ?, description = ?, folder_id = ?, custom_icon = ?, favicon_url = ?, updated_at = CURRENT_TIMESTAMP
-		WHERE id = ? AND user_id = ?
 	`
+	args := []any{title, url, description, folderID, customIcon, faviconURL}
 
-	res, err := r.db.ExecContext(ctx, query, title, url, description, folderID, customIcon, faviconURL, id, userID)
+	if !nullInt64Equals(currentFolderID, folderID) {
+		position, err := nextLinkPosition(ctx, tx, userID, folderID)
+		if err != nil {
+			return nil, err
+		}
+		query += `, position = ?`
+		args = append(args, position)
+	}
+
+	query += ` WHERE id = ? AND user_id = ?`
+	args = append(args, id, userID)
+
+	res, err := tx.ExecContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -170,6 +244,10 @@ func (r *sqliteLinkRepository) Update(ctx context.Context, userID int64, id int6
 	}
 	if rows == 0 {
 		return nil, sql.ErrNoRows
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, err
 	}
 
 	return r.FindByID(ctx, userID, id)
@@ -289,7 +367,7 @@ func (r *sqliteLinkRepository) GetAllLinksWithStats(ctx context.Context, userID 
 
 	query += `
 		GROUP BY l.id
-		ORDER BY l.created_at DESC
+		ORDER BY l.position ASC, l.created_at DESC
 	`
 
 	rows, err := r.db.QueryContext(ctx, query, args...)
@@ -340,5 +418,50 @@ func (r *sqliteLinkRepository) GetAllLinksWithStats(ctx context.Context, userID 
 	}
 
 	return links, rows.Err()
+}
+
+// Reorder assigns positions 0..n-1 following orderedIDs and moves every link
+// into the destination container. The client always sends the full ordered
+// list of the container, so ids must be owned to be accepted.
+func (r *sqliteLinkRepository) Reorder(ctx context.Context, userID int64, folderID *int64, orderedIDs []int64) error {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	rows, err := tx.QueryContext(ctx, `SELECT id FROM links WHERE user_id = ?`, userID)
+	if err != nil {
+		return err
+	}
+	owned := make(map[int64]struct{})
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		owned[id] = struct{}{}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+
+	for _, linkID := range orderedIDs {
+		if _, ok := owned[linkID]; !ok {
+			return ErrUnknownIDs
+		}
+	}
+
+	query := `UPDATE links SET position = ?, folder_id = ? WHERE id = ? AND user_id = ?`
+	for i, linkID := range orderedIDs {
+		if _, err := tx.ExecContext(ctx, query, i, folderID, linkID, userID); err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
 }
 

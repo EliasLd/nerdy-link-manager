@@ -38,6 +38,11 @@ type UpdateLinkRequest struct {
 	FaviconURL  *string `json:"favicon_url,omitempty"`
 }
 
+type ReorderLinksRequest struct {
+	FolderID *int64  `json:"folder_id"`
+	LinkIDs  []int64 `json:"link_ids"`
+}
+
 type ErrorResponse struct {
 	Error string `json:"error"`
 }
@@ -244,6 +249,35 @@ func (h *LinkHandler) TrackClick(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respondJSON(w, http.StatusOK, map[string]string{"message": "click recorded"})
+}
+
+// PUT /links/reorder
+func (h *LinkHandler) ReorderLinks(w http.ResponseWriter, r *http.Request) {
+	userID, ok := middleware.GetUserID(r.Context())
+	if !ok {
+		respondJSON(w, http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		return
+	}
+
+	var req ReorderLinksRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid request body"})
+		return
+	}
+
+	if err := h.service.ReorderLinks(r.Context(), userID, req.FolderID, req.LinkIDs); err != nil {
+		switch {
+		case errors.Is(err, services.ErrInvalidReorder):
+			respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid reorder payload"})
+		case errors.Is(err, services.ErrFolderNotFound):
+			respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "folder not found"})
+		default:
+			respondJSON(w, http.StatusInternalServerError, ErrorResponse{Error: "failed to reorder links"})
+		}
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func extractIDFromPath(path, prefix string) (int64, error) {

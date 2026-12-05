@@ -23,6 +23,10 @@ type folderReq struct {
 	Name string `json:"name"`
 }
 
+type reorderFoldersReq struct {
+	FolderIDs []int64 `json:"folder_ids"`
+}
+
 func (h *FolderHandler) CreateFolder(w http.ResponseWriter, r *http.Request) {
 	var req folderReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -111,6 +115,34 @@ func (h *FolderHandler) DeleteFolder(w http.ResponseWriter, r *http.Request) {
 		respondJSON(w, http.StatusInternalServerError, ErrorResponse{Error: "failed to delete folder"})
 		return
 	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// PUT /folders/reorder
+func (h *FolderHandler) ReorderFolders(w http.ResponseWriter, r *http.Request) {
+	userID, ok := middleware.GetUserID(r.Context())
+	if !ok {
+		respondJSON(w, http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		return
+	}
+
+	var req reorderFoldersReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid request body"})
+		return
+	}
+
+	err := h.service.ReorderFolders(r.Context(), userID, req.FolderIDs)
+	if err != nil {
+		switch {
+		case errors.Is(err, services.ErrInvalidReorder):
+			respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid reorder payload"})
+		default:
+			respondJSON(w, http.StatusInternalServerError, ErrorResponse{Error: "failed to reorder folders"})
+		}
+		return
+	}
+
 	w.WriteHeader(http.StatusNoContent)
 }
 
