@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { api } from '$lib/api';
 	import { saveToken, isAuthenticated } from '$lib/auth';
+	import { wallpaper } from '$lib/wallpaper.svelte';
 	import { onMount } from 'svelte';
 
 	let email = $state('');
@@ -19,6 +20,9 @@
 		try {
 			const res = await api.login(email, password);
 			saveToken(res.token);
+			// Not awaited: the dashboard renders right away while the
+			// background revalidation streams the wallpaper in
+			wallpaper.load();
 			await goto('/dashboard');
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Login error';
