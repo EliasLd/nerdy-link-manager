@@ -4,6 +4,10 @@
 	color-scheme: dark;
 	/* Base application color, live-updated by the settings store */
 	--nlm-bg: #18181b;
+	/* Wallpaper layer inputs, live-updated by the wallpaper store */
+	--nlm-wallpaper-image: none;
+	--nlm-wallpaper-blur: 0px;
+	--nlm-wallpaper-dim: 0;
 }
 
 /* Surfaces derived from the base color so the whole theme follows it */
@@ -16,6 +20,32 @@ body {
 	@apply text-gray-100 antialiased;
 	background-color: var(--nlm-bg);
 	font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Fixed wallpaper backdrop. Negative z-index puts it above the body
+   background and below every app surface. */
+.nlm-wallpaper {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	background-color: var(--nlm-bg);
+	background-image: var(--nlm-wallpaper-image);
+	background-size: cover;
+	background-position: center;
+	background-repeat: no-repeat;
+	filter: blur(var(--nlm-wallpaper-blur));
+	/* Bleed past the viewport so blurred edges stay off-screen */
+	transform: scale(1.06);
+	pointer-events: none;
+}
+
+.nlm-wallpaper-dim {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	background-color: black;
+	opacity: calc(var(--nlm-wallpaper-dim) / 100);
+	pointer-events: none;
 }
 
 /* Scale the whole rem-based UI up a bit on big screens */

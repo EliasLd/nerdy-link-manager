@@ -3,14 +3,24 @@
 	import favicon from '$lib/assets/favicon.svg';
 	import { onMount } from 'svelte';
 	import { settings } from '$lib/settings.svelte';
+	import { wallpaper } from '$lib/wallpaper.svelte';
 
 	let { children } = $props();
 
 	// Hydrate browser-side preferences once at app root, then apply them
-	onMount(() => settings.load());
-	// Reflect the chosen background on the page and its derived surfaces
+	onMount(() => {
+		settings.load();
+		wallpaper.load();
+	});
+	// Reflect the chosen background and wallpaper on the page and its derived surfaces
 	$effect(() => {
 		document.documentElement.style.setProperty('--nlm-bg', settings.background);
+		document.documentElement.style.setProperty(
+			'--nlm-wallpaper-image',
+			wallpaper.objectUrl ? `url("${wallpaper.objectUrl}")` : 'none'
+		);
+		document.documentElement.style.setProperty('--nlm-wallpaper-blur', `${settings.wallpaperBlur}px`);
+		document.documentElement.style.setProperty('--nlm-wallpaper-dim', `${settings.wallpaperDim}`);
 	});
 </script>
 
@@ -18,4 +28,6 @@
 	<title>Link Manager</title>
 	<link rel="icon" href={favicon} />
 </svelte:head>
+<div class="nlm-wallpaper" aria-hidden="true"></div>
+<div class="nlm-wallpaper-dim" aria-hidden="true"></div>
 {@render children()}
