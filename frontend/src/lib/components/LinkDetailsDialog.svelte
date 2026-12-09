@@ -21,8 +21,8 @@
 	});
 </script>
 
-<div class="fixed inset-0 z-50 bg-black/55 backdrop-blur-[1px] grid place-items-center px-4" onclick={onBackdropClick}>
-	<div class="w-full max-w-lg border border-white/25 bg-surface rounded-2xl p-5 animate-[modalIn_.18s_ease-out]">
+<div class="fixed inset-0 z-50 bg-black/55 backdrop-blur-[1px] flex overflow-y-auto overscroll-contain px-4 py-3" onclick={onBackdropClick}>
+	<div class="m-auto w-full max-w-lg border border-white/25 bg-surface rounded-2xl p-5 animate-[modalIn_.18s_ease-out]">
 		<div class="flex items-start justify-between gap-3">
 			<div class="min-w-0">
 				<h3 class="text-white font-semibold truncate">{link.name}</h3>

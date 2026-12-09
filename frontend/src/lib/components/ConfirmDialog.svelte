@@ -24,8 +24,8 @@
 	});
 </script>
 
-<div class="fixed inset-0 z-50 bg-black/55 backdrop-blur-[1px] grid place-items-center px-4" onclick={onBackdropClick}>
-	<div class="w-full max-w-md border border-red-500/30 bg-surface rounded-2xl p-6 animate-[modalIn_.18s_ease-out]">
+<div class="fixed inset-0 z-50 bg-black/55 backdrop-blur-[1px] flex overflow-y-auto overscroll-contain px-4 py-3" onclick={onBackdropClick}>
+	<div class="m-auto w-full max-w-md border border-red-500/30 bg-surface rounded-2xl p-6 animate-[modalIn_.18s_ease-out]">
 		<h2 class="text-xl font-bold text-red-300 mb-2">{title}</h2>
 		<p class="text-sm text-gray-300">{message}</p>
 
