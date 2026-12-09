@@ -18,6 +18,16 @@ type UserRepository interface {
 	FindByID(ctx context.Context, id int64) (*User, error)
 	Count(ctx context.Context) (int64, error)
 	UpdatePasswordByID(ctx context.Context, id int64, passwordHash string) error
+	FindWallpaper(ctx context.Context, userID int64) (*Wallpaper, error)
+	SetWallpaper(ctx context.Context, userID int64, wallpaper *Wallpaper) error
+	ClearWallpaper(ctx context.Context, userID int64) error
+}
+
+// Account wallpaper metadata: relative path on disk (nil when unset) and
+// the timestamp used as ETag for browser-side revalidation.
+type Wallpaper struct {
+	Path      string
+	UpdatedAt string
 }
 
 type sqliteUserRepository struct {
@@ -94,5 +104,45 @@ func (r *sqliteUserRepository) UpdatePasswordByID(ctx context.Context, id int64,
 		WHERE id = ?
 	`
 	_, err := r.db.ExecContext(ctx, query, passwordHash, id)
+	return err
+}
+
+func (r *sqliteUserRepository) FindWallpaper(ctx context.Context, userID int64) (*Wallpaper, error) {
+	query := `
+		SELECT wallpaper_path, wallpaper_updated_at
+		FROM users
+		WHERE id = ?
+	`
+
+	// Both columns are NULL when no wallpaper is set
+	var path, updatedAt sql.NullString
+	err := r.db.QueryRowContext(ctx, query, userID).Scan(&path, &updatedAt)
+	if err != nil {
+		return nil, err
+	}
+	if !path.Valid || path.String == "" {
+		return nil, sql.ErrNoRows
+	}
+
+	return &Wallpaper{Path: path.String, UpdatedAt: updatedAt.String}, nil
+}
+
+func (r *sqliteUserRepository) SetWallpaper(ctx context.Context, userID int64, wallpaper *Wallpaper) error {
+	query := `
+		UPDATE users
+		SET wallpaper_path = ?, wallpaper_updated_at = ?
+		WHERE id = ?
+	`
+	_, err := r.db.ExecContext(ctx, query, wallpaper.Path, wallpaper.UpdatedAt, userID)
+	return err
+}
+
+func (r *sqliteUserRepository) ClearWallpaper(ctx context.Context, userID int64) error {
+	query := `
+		UPDATE users
+		SET wallpaper_path = NULL, wallpaper_updated_at = NULL
+		WHERE id = ?
+	`
+	_, err := r.db.ExecContext(ctx, query, userID)
 	return err
 }
