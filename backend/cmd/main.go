@@ -40,6 +40,9 @@ func main() {
 	folderHandler := handlers.NewFolderHandler(folderService)
 	linkHandler := handlers.NewLinkHandler(linkService)
 
+	wallpaperService := services.NewWallpaperService(userRepo, cfg.DataDir)
+	wallpaperHandler := handlers.NewWallpaperHandler(wallpaperService)
+
 	created, err := userService.BootstrapInitialUser(
 		context.Background(),
 		cfg.InitialAdminEmail,
@@ -56,7 +59,7 @@ func main() {
 
 	authMiddleware := middleware.AuthMiddleware(*jwtManager)
 
-	r := router.New(authHandler, linkHandler, folderHandler, authMiddleware)
+	r := router.New(authHandler, linkHandler, folderHandler, wallpaperHandler, authMiddleware)
 
 	log.Println("[INFO] Starting server on port", cfg.Port)
 	log.Fatal(http.ListenAndServe(":"+cfg.Port, r))

@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount } from 'svelte';
-	import { DEFAULT_BACKGROUND, settings, type LayoutSetting } from '$lib/settings.svelte';
+	import ConfirmDialog from './ConfirmDialog.svelte';
+	import {
+		DEFAULT_BACKGROUND,
+		DEFAULT_WALLPAPER_BLUR,
+		DEFAULT_WALLPAPER_DIM,
+		settings,
+		type LayoutSetting
+	} from '$lib/settings.svelte';
+	import { wallpaper } from '$lib/wallpaper.svelte';
 
 	// description shown under the segmented control for the selected option
 	const LAYOUT_OPTIONS: Array<{ value: LayoutSetting; label: string; description: string }> = [
@@ -31,6 +39,11 @@
 	let hexInput = $state(settings.background);
 	let hexError = $state('');
 
+	let fileInput: HTMLInputElement | null = null;
+	let wallpaperUploading = $state(false);
+	let wallpaperError = $state('');
+	let showRemoveConfirm = $state(false);
+
 	// Keep the field in sync when the background changes from a preset click
 	$effect(() => {
 		hexInput = settings.background;
@@ -55,6 +68,50 @@
 
 	function isCurrentBackground(color: string) {
 		return settings.background.toLowerCase() === color.toLowerCase();
+	}
+
+	async function onWallpaperPicked(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		// Reset so picking the same file again still fires a change event
+		input.value = '';
+		if (!file) return;
+
+		wallpaperUploading = true;
+		wallpaperError = '';
+
+		try {
+			await wallpaper.setFromFile(file);
+
+			// Give a first-time wallpaper an ambient starting look
+			if (settings.wallpaperBlur === DEFAULT_WALLPAPER_BLUR && settings.wallpaperDim === DEFAULT_WALLPAPER_DIM) {
+				settings.setWallpaperBlur(10);
+				settings.setWallpaperDim(30);
+			}
+		} catch (err) {
+			wallpaperError = err instanceof Error ? err.message : 'Upload failed.';
+		} finally {
+			wallpaperUploading = false;
+		}
+	}
+
+	async function onWallpaperRemove() {
+		showRemoveConfirm = false;
+		wallpaperError = '';
+
+		try {
+			await wallpaper.remove();
+		} catch (err) {
+			wallpaperError = err instanceof Error ? err.message : 'Could not remove the wallpaper.';
+		}
+	}
+
+	function onBlurSlide(event: Event) {
+		settings.setWallpaperBlur(Number((event.currentTarget as HTMLInputElement).value));
+	}
+
+	function onDimSlide(event: Event) {
+		settings.setWallpaperDim(Number((event.currentTarget as HTMLInputElement).value));
 	}
 
 	function close() { dispatch('close'); }
@@ -145,9 +202,84 @@
 			<p class="text-xs text-gray-500 mt-1.5">
 				{LAYOUT_OPTIONS.find((o) => o.value === settings.layout)?.description}
 			</p>
+
+			<p class="text-sm text-gray-400 mt-4 mb-2">Wallpaper</p>
+			{#if wallpaper.objectUrl}
+				<img
+					src={wallpaper.objectUrl}
+					alt="Current wallpaper preview"
+					class="mb-2 h-16 w-full rounded-lg border border-white/20 object-cover"
+				/>
+			{/if}
+			<div class="flex gap-2">
+				<button
+					type="button"
+					class="btn-ghost flex-1 disabled:opacity-50"
+					onclick={() => fileInput?.click()}
+					disabled={wallpaperUploading}
+				>
+					{wallpaperUploading ? 'Uploading…' : 'Upload wallpaper'}
+				</button>
+				{#if wallpaper.objectUrl}
+					<button
+						type="button"
+						class="px-4 py-2 rounded-lg border border-red-500/35 text-red-300 hover:bg-red-500/15 transition whitespace-nowrap"
+						onclick={() => (showRemoveConfirm = true)}
+					>
+						Remove
+					</button>
+				{/if}
+			</div>
+			<input
+				bind:this={fileInput}
+				type="file"
+				accept="image/png,image/jpeg,image/webp"
+				class="hidden"
+				onchange={onWallpaperPicked}
+			/>
+			{#if wallpaperError}
+				<p class="text-red-400 text-xs mt-1.5">{wallpaperError}</p>
+			{/if}
+
+			<p class="text-sm text-gray-400 mt-4 mb-2">
+				Blur <span class="text-gray-500">{settings.wallpaperBlur}px</span>
+			</p>
+			<input
+				type="range"
+				min="0"
+				max="40"
+				step="1"
+				value={settings.wallpaperBlur}
+				oninput={onBlurSlide}
+				disabled={!wallpaper.objectUrl}
+				class="w-full accent-white disabled:opacity-50"
+			/>
+
+			<p class="text-sm text-gray-400 mt-4 mb-2">
+				Dim <span class="text-gray-500">{settings.wallpaperDim}%</span>
+			</p>
+			<input
+				type="range"
+				min="0"
+				max="80"
+				step="5"
+				value={settings.wallpaperDim}
+				oninput={onDimSlide}
+				disabled={!wallpaper.objectUrl}
+				class="w-full accent-white disabled:opacity-50"
+			/>
 		</div>
 	</div>
 </div>
+
+{#if showRemoveConfirm}
+	<ConfirmDialog
+		title="Remove wallpaper"
+		message="The image is deleted from the server and on this browser. Other devices keep it until their next visit."
+		on:close={() => (showRemoveConfirm = false)}
+		on:confirm={onWallpaperRemove}
+	/>
+{/if}
 
 <style>
 	@keyframes modalIn {

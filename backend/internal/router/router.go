@@ -13,6 +13,7 @@ func New(
 	authHandler *handlers.AuthHandler,
 	LinkHandler *handlers.LinkHandler,
 	folderHandler *handlers.FolderHandler,
+	wallpaperHandler *handlers.WallpaperHandler,
 	authMiddleware func(http.Handler) http.Handler,
 ) http.Handler {
 	mux := http.NewServeMux()
@@ -83,8 +84,7 @@ func New(
 		}
 	})))
 
-	mux.Handle("/api/folders/", authMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// PUT /folders/reorder
+	mux.Handle("/api/folders/", authMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { // PUT /folders/reorder
 		if r.URL.Path == "/api/folders/reorder" {
 			if r.Method == http.MethodPut {
 				folderHandler.ReorderFolders(w, r)
@@ -99,6 +99,20 @@ func New(
 			folderHandler.UpdateFolder(w, r)
 		case http.MethodDelete:
 			folderHandler.DeleteFolder(w, r)
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		}
+	})))
+
+	// wallpaper routes (protected): upload replaces, get serves, delete clears
+	mux.Handle("/api/wallpaper", authMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			wallpaperHandler.Get(w, r)
+		case http.MethodPut:
+			wallpaperHandler.Put(w, r)
+		case http.MethodDelete:
+			wallpaperHandler.Delete(w, r)
 		default:
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		}
