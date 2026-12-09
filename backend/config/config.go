@@ -11,6 +11,7 @@ type Config struct {
 	Port                 string
 	JWTSecret            string
 	DBPath               string
+	DataDir              string
 	InitialAdminEmail    string
 	InitialAdminPassword string
 }
@@ -27,6 +28,7 @@ func LoadConfig() *Config {
 		Port:                 getEnv("PORT", "8080"),
 		JWTSecret:            getEnv("JWT_SECRET", ""),
 		DBPath:               getEnv("DB_PATH", "internal/db/nerdy_link_manager.db"),
+		DataDir:              getEnv("DATA_DIR", "data"),
 		InitialAdminEmail:    getEnv("INITIAL_ADMIN_EMAIL", ""),
 		InitialAdminPassword: getEnv("INITIAL_ADMIN_PASSWORD", ""),
 	}
