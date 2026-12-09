@@ -54,33 +54,42 @@ function toBackendPayload(payload: CreateLinkPayload | UpdateLinkPayload) {
   };
 }
 
+// Sends the fetch with the auth header attached. Callers own the response:
+// 401 outside of login means the session token is expired or invalid, so
+// it is dropped and the user is sent back to the login page.
+async function rawResponse(path: string, options: RequestInit = {}): Promise<Response> {
+	const headers = new Headers(options.headers || {});
+
+	const token = getToken();
+	if (token) headers.set('Authorization', `Bearer ${token}`);
+
+	const res = await fetch(`${API_BASE}${path}`, {
+		...options,
+		headers
+	});
+
+	if (res.status === 401 && token) {
+		logout();
+		await goto('/auth');
+	}
+
+	return res;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers || {});
-  headers.set('Content-Type', 'application/json');
+	const headers = new Headers(options.headers || {});
+	headers.set('Content-Type', 'application/json');
 
-  const token = getToken();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
+	const res = await rawResponse(path, { ...options, headers });
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers
-  });
+	if (!res.ok) {
+		const text = await res.text();
+		throw new Error(text || `HTTP ${res.status}`);
+	}
 
-  // 401 outside of login means the session token is expired or invalid:
-  // drop it and send the user back to the login page.
-  if (res.status === 401 && token && !path.startsWith('/api/login')) {
-    logout();
-    await goto('/auth');
-  }
-
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || `HTTP ${res.status}`);
-  }
-
-  const contentType = res.headers.get('content-type') ?? '';
-  if (contentType.includes('application/json')) return (await res.json()) as T;
-  return '' as T;
+	const contentType = res.headers.get('content-type') ?? '';
+	if (contentType.includes('application/json')) return (await res.json()) as T;
+	return '' as T;
 }
 
 export const api = {
@@ -186,4 +195,42 @@ export const api = {
 
   deleteFolder: (id: string) =>
     request<void>(`/api/folders/${id}`, { method: 'DELETE' }),
+
+  // Wallpaper requests bypass request(): the upload is multipart and the
+  // download is raw bytes, so JSON helpers would only get in the way
+  uploadWallpaper: async (file: File): Promise<{ updatedAt: string }> => {
+    const form = new FormData();
+    form.append('image', file);
+
+    const res = await rawResponse('/api/wallpaper', { method: 'PUT', body: form });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(text || `HTTP ${res.status}`);
+    }
+
+    const data = (await res.json()) as { updated_at: string };
+    return { updatedAt: data.updated_at };
+  },
+
+  deleteWallpaper: async () => {
+    await request<void>('/api/wallpaper', { method: 'DELETE' });
+  },
+
+  // Returns the wallpaper bytes, 'not-modified' when the server ETag still
+  // matches, or null when the account has no wallpaper
+  fetchWallpaper: async (
+    etag: string | null
+  ): Promise<{ blob: Blob; updatedAt: string } | 'not-modified' | null> => {
+    const headers: Record<string, string> = {};
+    if (etag) headers['If-None-Match'] = etag;
+
+    const res = await rawResponse('/api/wallpaper', { headers });
+    if (res.status === 304) return 'not-modified';
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    // The server echoes the wallpaper timestamp as quoted ETag
+    const updatedAt = res.headers.get('ETag')?.replaceAll('"', '') ?? '';
+    return { blob: await res.blob(), updatedAt };
+  },
 };
