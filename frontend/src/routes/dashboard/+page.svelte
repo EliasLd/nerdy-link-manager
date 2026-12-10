@@ -22,6 +22,7 @@
     import { reorder } from './reorder.svelte';
     import SectionsLayout from './SectionsLayout.svelte';
     import UnfoldedGrid from './UnfoldedGrid.svelte';
+    import GroupedGrid from './GroupedGrid.svelte';
 
 	let links = $state<LinkItem[]>([]);
     let allLinks = $state<LinkItem[]>([]);
@@ -92,9 +93,6 @@
 	let drillKey = $derived(selectedFolder?.id ?? '');
 
 	let folderById = $derived(new Map(folders.map((f) => [f.id, f])));
-	let foldersInOrder = $derived(
-		reorder.orderedFolders(folders)
-	);
 
     onMount(() => {
         // Keep onMount callback sync so Svelte picks up the returned cleanup
@@ -594,33 +592,7 @@
 	{:else if settings.layout === 'unfolded'}
 		<UnfoldedGrid folders={folders} linkCard={linkCard} folderCard={folderCard} />
 	{:else}
-		<div
-			class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
-			ondragover={reorder.onGridDragOver}
-			ondrop={(e) => reorder.onGridDrop(e, null)}
-		>
-			{#each foldersInOrder as folder, fi (folder.id)}
-				<div animate:flip={{ duration: 150 }} ondragover={(e) => reorder.onFolderDragOver(e, fi)} ondrop={reorder.onFolderSurfaceDrop}>
-					<FolderCard
-						folder={folder}
-						on:open={(e) => openFolder(e.detail)}
-						on:rename={(e) => openRenameFolder(e.detail)}
-						on:delete={(e) => openDeleteFolder(e.detail)}
-						on:dropLink={dropLinkOnFolder}
-					/>
-				</div>
-			{/each}
-
-			{#each reorder.containerLinks('main') as link, i (link.id)}
-				<div
-					animate:flip={{ duration: 150 }}
-					class:opacity-40={reorder.isDraggedLink(link)}
-					ondragover={(e) => reorder.onLinkCardDragOver(e, 'main', reorder.containerLinks('main'), i)}
-				>
-					{@render linkCard(link)}
-				</div>
-			{/each}
-		</div>
+		<GroupedGrid folders={folders} linkCard={linkCard} folderCard={folderCard} />
 	{/if}
 </main>
 
