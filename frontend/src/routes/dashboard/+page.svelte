@@ -20,6 +20,7 @@
     import { settings } from '$lib/settings.svelte';
     import { idFromPayload } from '$lib/dnd.svelte';
     import { reorder } from './reorder.svelte';
+    import SectionsLayout from './SectionsLayout.svelte';
 
 	let links = $state<LinkItem[]>([]);
     let allLinks = $state<LinkItem[]>([]);
@@ -540,6 +541,16 @@
 		/>
 	{/snippet}
 
+	{#snippet folderCard(folder: FolderItem)}
+		<FolderCard
+			folder={folder}
+			on:open={(e) => openFolder(e.detail)}
+			on:rename={(e) => openRenameFolder(e.detail)}
+			on:delete={(e) => openDeleteFolder(e.detail)}
+			on:dropLink={dropLinkOnFolder}
+		/>
+	{/snippet}
+
 	{#if loading}
 		<p class="text-gray-400">Loading...</p>
 	{:else if selectedFolder}
@@ -578,61 +589,7 @@
 			{/each}
 		</div>
 	{:else if settings.layout === 'sections'}
-		<div class="mb-6">
-			<div class="flex items-center gap-3 mb-2">
-				<span class="text-sm font-semibold text-gray-300">unsorted</span>
-				<span class="text-xs text-gray-500">{looseLinks.length} links</span>
-				<span class="flex-1 h-px bg-white/10"></span>
-			</div>
-			<div
-				class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
-				ondragover={reorder.onGridDragOver}
-				ondrop={(e) => reorder.onGridDrop(e, 'main')}
-			>
-				{#each reorder.containerLinks('main') as link, i (link.id)}
-					<div
-						animate:flip={{ duration: 150 }}
-						class:opacity-40={reorder.isDraggedLink(link)}
-						ondragover={(e) => reorder.onLinkCardDragOver(e, 'main', reorder.containerLinks('main'), i)}
-					>
-						{@render linkCard(link)}
-					</div>
-				{/each}
-			</div>
-		</div>
-
-		{#each foldersInOrder as folder, fi (folder.id)}
-			<div class="mb-6" animate:flip={{ duration: 150 }}>
-				<button
-					class={`flex w-full items-center gap-3 mb-2 text-left cursor-pointer group ${reorder.isDraggedFolder(folder) ? 'opacity-40' : ''}`}
-					onclick={() => openFolder(folder)}
-					title="Open folder"
-					draggable="true"
-					ondragstart={(e) => reorder.startFolderDrag(e, folder.id)}
-					ondragover={(e) => reorder.onFolderDragOver(e, fi)}
-					ondrop={reorder.onFolderSurfaceDrop}
-				>
-					<span class="text-sm font-semibold text-gray-300 group-hover:text-white transition">{folder.name}</span>
-					<span class="text-xs text-gray-500">{reorder.containerLinks(folder.id).length} links</span>
-					<span class="flex-1 h-px bg-white/10 group-hover:bg-white/25 transition"></span>
-				</button>
-				<div
-					class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
-					ondragover={reorder.onGridDragOver}
-					ondrop={(e) => reorder.onGridDrop(e, folder.id)}
-				>
-					{#each reorder.containerLinks(folder.id) as link, i (link.id)}
-						<div
-							animate:flip={{ duration: 150 }}
-							class:opacity-40={reorder.isDraggedLink(link)}
-							ondragover={(e) => reorder.onLinkCardDragOver(e, folder.id, reorder.containerLinks(folder.id), i)}
-						>
-							{@render linkCard(link)}
-						</div>
-					{/each}
-				</div>
-			</div>
-		{/each}
+		<SectionsLayout folders={folders} linkCard={linkCard} onOpenFolder={openFolder} />
 	{:else if settings.layout === 'unfolded'}
 		<div
 			class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
