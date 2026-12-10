@@ -21,6 +21,7 @@
     import { idFromPayload } from '$lib/dnd.svelte';
     import { reorder } from './reorder.svelte';
     import SectionsLayout from './SectionsLayout.svelte';
+    import UnfoldedGrid from './UnfoldedGrid.svelte';
 
 	let links = $state<LinkItem[]>([]);
     let allLinks = $state<LinkItem[]>([]);
@@ -591,41 +592,7 @@
 	{:else if settings.layout === 'sections'}
 		<SectionsLayout folders={folders} linkCard={linkCard} onOpenFolder={openFolder} />
 	{:else if settings.layout === 'unfolded'}
-		<div
-			class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
-			ondragover={reorder.onGridDragOver}
-			ondrop={(e) => reorder.onGridDrop(e, null)}
-		>
-			{#each reorder.containerLinks('main') as link, i (link.id)}
-				<div
-					animate:flip={{ duration: 150 }}
-					class:opacity-40={reorder.isDraggedLink(link)}
-					ondragover={(e) => reorder.onLinkCardDragOver(e, 'main', reorder.containerLinks('main'), i)}
-				>
-					{@render linkCard(link)}
-				</div>
-			{/each}
-			{#each foldersInOrder as folder, fi (folder.id)}
-				<div ondragover={(e) => reorder.onFolderDragOver(e, fi)} ondrop={reorder.onFolderSurfaceDrop}>
-					<FolderCard
-						folder={folder}
-						on:open={(e) => openFolder(e.detail)}
-						on:rename={(e) => openRenameFolder(e.detail)}
-						on:delete={(e) => openDeleteFolder(e.detail)}
-						on:dropLink={dropLinkOnFolder}
-					/>
-				</div>
-				{#each reorder.containerLinks(folder.id) as link, i (link.id)}
-					<div
-						animate:flip={{ duration: 150 }}
-						class:opacity-40={reorder.isDraggedLink(link)}
-						ondragover={(e) => reorder.onLinkCardDragOver(e, folder.id, reorder.containerLinks(folder.id), i)}
-					>
-						{@render linkCard(link)}
-					</div>
-				{/each}
-			{/each}
-		</div>
+		<UnfoldedGrid folders={folders} linkCard={linkCard} folderCard={folderCard} />
 	{:else}
 		<div
 			class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
