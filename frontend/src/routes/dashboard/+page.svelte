@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { flip } from 'svelte/animate';
 	import { isAuthenticated, logout } from '$lib/auth';
 	import { api } from '$lib/api';
 	import type { LinkItem, CreateLinkPayload, UpdateLinkPayload, FolderItem, CreateFolderPayload } from '$lib/types';
@@ -23,6 +22,7 @@
     import SectionsLayout from './SectionsLayout.svelte';
     import UnfoldedGrid from './UnfoldedGrid.svelte';
     import GroupedGrid from './GroupedGrid.svelte';
+    import FolderDetailGrid from './FolderDetailGrid.svelte';
 
 	let links = $state<LinkItem[]>([]);
     let allLinks = $state<LinkItem[]>([]);
@@ -89,8 +89,6 @@
 		new Map(folders.map((f) => [f.id, allLinks.filter((l) => l.folderId === f.id)]))
 	);
 	let idToLink = $derived(new Map(allLinks.map((l) => [l.id, l])));
-	// Container key of the folder drill-down ('' renders nothing)
-	let drillKey = $derived(selectedFolder?.id ?? '');
 
 	let folderById = $derived(new Map(folders.map((f) => [f.id, f])));
 
@@ -553,40 +551,12 @@
 	{#if loading}
 		<p class="text-gray-400">Loading...</p>
 	{:else if selectedFolder}
-		<div
-			class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
-			ondragover={reorder.onGridDragOver}
-			ondrop={(e) => reorder.onGridDrop(e, drillKey)}
-		>
-			{#each folders as folder (folder.id)}
-				{#if folder.id === selectedFolder.id}
-					<FolderCard
-						folder={folder}
-						on:open={(e) => openFolder(e.detail)}
-						on:rename={(e) => openRenameFolder(e.detail)}
-						on:delete={(e) => openDeleteFolder(e.detail)}
-						on:dropLink={dropLinkOnFolder}
-					/>
-					{#each reorder.containerLinks(drillKey) as link, i (link.id)}
-						<div
-							animate:flip={{ duration: 150 }}
-							class:opacity-40={reorder.isDraggedLink(link)}
-							ondragover={(e) => reorder.onLinkCardDragOver(e, drillKey, reorder.containerLinks(drillKey), i)}
-						>
-							{@render linkCard(link)}
-						</div>
-					{/each}
-				{:else}
-					<FolderCard
-						folder={folder}
-						on:open={(e) => openFolder(e.detail)}
-						on:rename={(e) => openRenameFolder(e.detail)}
-						on:delete={(e) => openDeleteFolder(e.detail)}
-						on:dropLink={dropLinkOnFolder}
-					/>
-				{/if}
-			{/each}
-		</div>
+		<FolderDetailGrid
+			folders={folders}
+			selectedFolder={selectedFolder}
+			linkCard={linkCard}
+			folderCard={folderCard}
+		/>
 	{:else if settings.layout === 'sections'}
 		<SectionsLayout folders={folders} linkCard={linkCard} onOpenFolder={openFolder} />
 	{:else if settings.layout === 'unfolded'}
