@@ -18,7 +18,8 @@
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
     import Clock from '$lib/components/Clock.svelte';
     import { settings } from '$lib/settings.svelte';
-    import { dragState, idFromPayload, DRAG_FOLDER_PREFIX } from '$lib/dnd.svelte';
+    import { idFromPayload } from '$lib/dnd.svelte';
+    import { reorder } from './reorder.svelte';
 
 	let links = $state<LinkItem[]>([]);
     let allLinks = $state<LinkItem[]>([]);
@@ -43,12 +44,41 @@
 	let showDeleteFolderModal = $state(false);
 	let folderActionTarget = $state<FolderItem | null>(null);
 
-	// ---- link reorder ----
-	// A container is the main view ('main') or a folder id. allLinks stays the
-	// single source of truth; while dragging, per-container orders are
-	// previewed in a map and the render lists below switch to them.
-	let draggedLink = $state<{ id: string; homeKey: string; homeIds: string[] } | null>(null);
-	let linkPreview = $state(new Map<string, string[]>());
+	// ---- reorder wiring ----
+	// The reorder store previews orders over this page's data; the page owns
+	// the api calls that commit a previewed order
+	reorder.setSources({
+		loose: () => looseLinks,
+		byFolder: (id) => linksByFolder.get(id) ?? [],
+		all: () => allLinks,
+		folders: () => folders
+	});
+
+	reorder.setCommits({
+		links: (key, orderedIds) => {
+			commitLinkOrder(key, orderedIds);
+			api.reorderLinks(key === 'main' ? null : key, orderedIds)
+				.then(() => loadAll(selectedFolder?.id ?? null, true))
+				.catch((err) => {
+					error = err instanceof Error ? err.message : 'Failed to reorder links';
+					setTimeout(() => (error = ''), 4000);
+					loadAll(selectedFolder?.id ?? null);
+				});
+		},
+		folders: (orderedIds) => {
+			folders = orderedIds
+				.map((id) => folderById.get(id))
+				.filter((f): f is FolderItem => !!f);
+
+			api.reorderFolders(orderedIds)
+				.then(() => loadAll(selectedFolder?.id ?? null, true))
+				.catch((err) => {
+					error = err instanceof Error ? err.message : 'Failed to reorder folders';
+					setTimeout(() => (error = ''), 4000);
+					loadAll(selectedFolder?.id ?? null);
+				});
+		}
+	});
 
 	// Layout sources for the main dashboard view (allLinks is always the full list)
 	let looseLinks = $derived(allLinks.filter((l) => !l.folderId));
@@ -59,18 +89,9 @@
 	// Container key of the folder drill-down ('' renders nothing)
 	let drillKey = $derived(selectedFolder?.id ?? '');
 
-	// ---- folder reorder ----
-	// One global folder order, previewed here while a folder is dragged
-	let folderPreview = $state<string[] | null>(null);
-
-	let folderOrder = $derived(folders.map((f) => f.id));
 	let folderById = $derived(new Map(folders.map((f) => [f.id, f])));
 	let foldersInOrder = $derived(
-		folderPreview
-			? folderPreview
-					.map((id) => folderById.get(id))
-					.filter((f): f is FolderItem => !!f)
-			: folders
+		reorder.orderedFolders(folders)
 	);
 
     onMount(() => {
@@ -136,10 +157,10 @@
             };
 
             document.addEventListener('keydown', onKeydown);
-            document.addEventListener('dragend', clearAllDnd);
+            document.addEventListener('dragend', reorder.clearAllDnd);
             cleanup = () => {
                 document.removeEventListener('keydown', onKeydown);
-                document.removeEventListener('dragend', clearAllDnd);
+                document.removeEventListener('dragend', reorder.clearAllDnd);
             };
         })();
 
@@ -406,247 +427,6 @@
         }
     }
 
-    // ---- link reorder previews ----
-
-    function isDraggedLink(link: LinkItem) {
-        return dragState.kind === 'link' && dragState.id === link.id;
-    }
-
-    function containerLinks(key: string): LinkItem[] {
-        if (linkPreview.has(key)) {
-            return linkPreview
-                .get(key)!
-                .map((id) => idToLink.get(id))
-                .filter((l): l is LinkItem => !!l);
-        }
-        return key === 'main' ? looseLinks : (linksByFolder.get(key) ?? []);
-    }
-
-    function setLinkPreview(key: string, ids: string[]) {
-        const drag = draggedLink;
-        if (!drag) return;
-        const id = drag.id;
-        const next = new Map(linkPreview);
-        // The dragged link lives in exactly one container during a preview
-        for (const [k, v] of next) {
-            next.set(k, k === key ? ids : v.filter((x) => x !== id));
-        }
-        if (drag.homeKey && drag.homeKey !== key && !next.has(drag.homeKey)) {
-            next.set(drag.homeKey, drag.homeIds.filter((x) => x !== id));
-        }
-        next.set(key, ids);
-        linkPreview = next;
-    }
-
-    function previewLinkMove(key: string, list: LinkItem[], index: number, insertAfter: boolean) {
-        const id = dragState.id;
-        if (!id) return;
-
-        const ids = list.map((l) => l.id);
-        const from = ids.indexOf(id);
-
-        if (!draggedLink) {
-            // First dragover: the container holding the link is its home
-            draggedLink = { id, homeKey: from !== -1 ? key : '', homeIds: ids.slice() };
-        }
-
-        if (from !== -1) {
-            const target = insertAfter ? index + 1 : index;
-            if (target === from || target === from + 1) return;
-            const moved = ids.slice();
-            const [dragged] = moved.splice(from, 1);
-            moved.splice(target > from ? target - 1 : target, 0, dragged);
-            setLinkPreview(key, moved);
-        } else {
-            // Hovering another container: insert at the pointer position
-            const insertAt = Math.min(Math.max(insertAfter ? index + 1 : index, 0), ids.length);
-            const withDragged = ids.slice();
-            withDragged.splice(insertAt, 0, id);
-            setLinkPreview(key, withDragged);
-        }
-    }
-
-    // Two-dimensional grid: insert before or after the hovered card along whichever
-    // axis puts the pointer furthest from the card center
-    function onLinkCardDragOver(e: DragEvent, key: string, list: LinkItem[], index: number) {
-        if (dragState.kind !== 'link' || !dragState.id) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-
-        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-        const relX = (e.clientX - rect.left) / rect.width - 0.5;
-        const relY = (e.clientY - rect.top) / rect.height - 0.5;
-        const insertAfter = Math.abs(relX) > Math.abs(relY) ? relX > 0 : relY > 0;
-
-        previewLinkMove(key, list, index, insertAfter);
-    }
-
-    // Allow drops on the grid itself (gaps and empty containers); the preview
-    // set by card dragovers stays sticky
-    function onGridDragOver(e: DragEvent) {
-        if (!dragState.kind) return;
-        e.preventDefault();
-    }
-
-    function onGridDrop(e: DragEvent, gridKey: string | null) {
-        e.preventDefault();
-        if (dragState.kind === 'link') finalizeLinkDrop(gridKey);
-        else if (dragState.kind === 'folder') finalizeFolderDrop();
-    }
-
-    // ---- folder reorder previews ----
-
-    function isDraggedFolder(folder: FolderItem) {
-        return dragState.kind === 'folder' && dragState.id === folder.id;
-    }
-
-    function finalizeFolderDrop() {
-        const next = folderPreview;
-        if (!next) return;
-        if (sameIds(next, folderOrder)) {
-            folderPreview = null;
-            return;
-        }
-
-        // Same deferred commit as links: the preview stays in place and the
-        // reorder applies once the drag lifecycle is done
-        dndCommitPending = true;
-        dragState.clear();
-
-        setTimeout(() => {
-            dndCommitPending = false;
-            folderPreview = null;
-
-            folders = next
-                .map((id) => folderById.get(id))
-                .filter((f): f is FolderItem => !!f);
-
-            api.reorderFolders(next)
-                .then(() => loadAll(selectedFolder?.id ?? null, true))
-                .catch((err) => {
-                    error = err instanceof Error ? err.message : 'Failed to reorder folders';
-                    setTimeout(() => (error = ''), 4000);
-                    loadAll(selectedFolder?.id ?? null);
-                });
-        }, 0);
-    }
-
-    // Folder surfaces (cards and section headers) slide neighbours aside; only
-    // folders react to these dragovers, links keep their own handling
-    function onFolderDragOver(e: DragEvent, index: number) {
-        if (dragState.kind !== 'folder' || !dragState.id) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-
-        const order = folderPreview ?? folderOrder;
-        const from = order.indexOf(dragState.id);
-        if (from === -1) return;
-
-        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-        const relX = (e.clientX - rect.left) / rect.width - 0.5;
-        const relY = (e.clientY - rect.top) / rect.height - 0.5;
-        const insertAfter = Math.abs(relX) > Math.abs(relY) ? relX > 0 : relY > 0;
-        const target = insertAfter ? index + 1 : index;
-        if (target === from || target === from + 1) return;
-
-        const moved = order.slice();
-        const [dragged] = moved.splice(from, 1);
-        moved.splice(target > from ? target - 1 : target, 0, dragged);
-        folderPreview = moved;
-    }
-
-    // Section headers are page markup, so their drag source lives here too
-    function startFolderDrag(e: DragEvent, folderId: string) {
-        if (!e.dataTransfer) return;
-        e.dataTransfer.setData('text/plain', `${DRAG_FOLDER_PREFIX}${folderId}`);
-        e.dataTransfer.effectAllowed = 'move';
-        dragState.start('folder', folderId);
-    }
-
-    function onFolderSurfaceDrop(e: DragEvent) {
-        if (dragState.kind !== 'folder') return;
-        e.preventDefault();
-        e.stopPropagation();
-        finalizeFolderDrop();
-    }
-
-    function clearLinkPreview() {
-        draggedLink = null;
-        linkPreview = new Map();
-    }
-
-    // Commits apply in a macrotask: mutating the grid synchronously inside the
-    // drop event detaches the dragged element before the browser wraps up the
-    // drag (dragend never fires and the page wedges). While a commit is
-    // pending it owns the previews, so a dragend must not clear them.
-    let dndCommitPending = $state(false);
-
-    function clearAllDnd() {
-        if (dndCommitPending) return;
-        // sources without their own dragend handler (section headers) rely on
-        // this to reset the shared drag state after a cancelled drag
-        dragState.clear();
-        clearLinkPreview();
-        folderPreview = null;
-    }
-
-    function sameIds(a: string[], b: string[]) {
-        return a.length === b.length && a.every((id, i) => id === b[i]);
-    }
-
-    // gridKey only helps empty-container drops (append there); otherwise the
-    // container currently holding the dragged link in the preview decides
-    function finalizeLinkDrop(gridKey: string | null) {
-        if (!draggedLink) return;
-
-        const homeKey = draggedLink.homeKey;
-        const homeIds = draggedLink.homeIds;
-        const id = draggedLink.id;
-
-        let key: string | null = null;
-        let orderedIds: string[] = [];
-        for (const [k, ids] of linkPreview) {
-            if (ids.includes(id)) {
-                key = k;
-                orderedIds = ids;
-                break;
-            }
-        }
-
-        if (key === null) {
-            if (gridKey && gridKey !== homeKey && gridKey !== '') {
-                key = gridKey;
-                orderedIds = containerLinks(gridKey).map((l) => l.id).concat(id);
-            } else {
-                // dropped home without preview: nothing to change
-                clearLinkPreview();
-                return;
-            }
-        } else if (key === homeKey && sameIds(orderedIds, homeIds)) {
-            clearLinkPreview();
-            return;
-        }
-
-        dndCommitPending = true;
-        dragState.clear();
-
-        const destinationKey = key;
-        const destinationIds = orderedIds;
-        setTimeout(() => {
-            dndCommitPending = false;
-            commitLinkOrder(destinationKey, destinationIds);
-
-            api.reorderLinks(destinationKey === 'main' ? null : destinationKey, destinationIds)
-                .then(() => loadAll(selectedFolder?.id ?? null, true))
-                .catch((err) => {
-                    error = err instanceof Error ? err.message : 'Failed to reorder links';
-                    setTimeout(() => (error = ''), 4000);
-                    loadAll(selectedFolder?.id ?? null);
-                });
-        }, 0);
-    }
 
     // Swaps every member to its committed object in one array assignment so
     // the keyed grids render the new order in a single flush: writing slots
@@ -658,7 +438,7 @@
             if (link) committed.set(id, { ...link, folderId: key === 'main' ? null : key });
         }
         allLinks = allLinks.map((l) => committed.get(l.id) ?? l);
-        clearLinkPreview();
+        reorder.clearLinkPreview();
     }
 </script>
 
@@ -765,8 +545,8 @@
 	{:else if selectedFolder}
 		<div
 			class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
-			ondragover={onGridDragOver}
-			ondrop={(e) => onGridDrop(e, drillKey)}
+			ondragover={reorder.onGridDragOver}
+			ondrop={(e) => reorder.onGridDrop(e, drillKey)}
 		>
 			{#each folders as folder (folder.id)}
 				{#if folder.id === selectedFolder.id}
@@ -777,11 +557,11 @@
 						on:delete={(e) => openDeleteFolder(e.detail)}
 						on:dropLink={dropLinkOnFolder}
 					/>
-					{#each containerLinks(drillKey) as link, i (link.id)}
+					{#each reorder.containerLinks(drillKey) as link, i (link.id)}
 						<div
 							animate:flip={{ duration: 150 }}
-							class:opacity-40={isDraggedLink(link)}
-							ondragover={(e) => onLinkCardDragOver(e, drillKey, containerLinks(drillKey), i)}
+							class:opacity-40={reorder.isDraggedLink(link)}
+							ondragover={(e) => reorder.onLinkCardDragOver(e, drillKey, reorder.containerLinks(drillKey), i)}
 						>
 							{@render linkCard(link)}
 						</div>
@@ -806,14 +586,14 @@
 			</div>
 			<div
 				class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
-				ondragover={onGridDragOver}
-				ondrop={(e) => onGridDrop(e, 'main')}
+				ondragover={reorder.onGridDragOver}
+				ondrop={(e) => reorder.onGridDrop(e, 'main')}
 			>
-				{#each containerLinks('main') as link, i (link.id)}
+				{#each reorder.containerLinks('main') as link, i (link.id)}
 					<div
 						animate:flip={{ duration: 150 }}
-						class:opacity-40={isDraggedLink(link)}
-						ondragover={(e) => onLinkCardDragOver(e, 'main', containerLinks('main'), i)}
+						class:opacity-40={reorder.isDraggedLink(link)}
+						ondragover={(e) => reorder.onLinkCardDragOver(e, 'main', reorder.containerLinks('main'), i)}
 					>
 						{@render linkCard(link)}
 					</div>
@@ -824,28 +604,28 @@
 		{#each foldersInOrder as folder, fi (folder.id)}
 			<div class="mb-6" animate:flip={{ duration: 150 }}>
 				<button
-					class={`flex w-full items-center gap-3 mb-2 text-left cursor-pointer group ${isDraggedFolder(folder) ? 'opacity-40' : ''}`}
+					class={`flex w-full items-center gap-3 mb-2 text-left cursor-pointer group ${reorder.isDraggedFolder(folder) ? 'opacity-40' : ''}`}
 					onclick={() => openFolder(folder)}
 					title="Open folder"
 					draggable="true"
-					ondragstart={(e) => startFolderDrag(e, folder.id)}
-					ondragover={(e) => onFolderDragOver(e, fi)}
-					ondrop={onFolderSurfaceDrop}
+					ondragstart={(e) => reorder.startFolderDrag(e, folder.id)}
+					ondragover={(e) => reorder.onFolderDragOver(e, fi)}
+					ondrop={reorder.onFolderSurfaceDrop}
 				>
 					<span class="text-sm font-semibold text-gray-300 group-hover:text-white transition">{folder.name}</span>
-					<span class="text-xs text-gray-500">{containerLinks(folder.id).length} links</span>
+					<span class="text-xs text-gray-500">{reorder.containerLinks(folder.id).length} links</span>
 					<span class="flex-1 h-px bg-white/10 group-hover:bg-white/25 transition"></span>
 				</button>
 				<div
 					class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
-					ondragover={onGridDragOver}
-					ondrop={(e) => onGridDrop(e, folder.id)}
+					ondragover={reorder.onGridDragOver}
+					ondrop={(e) => reorder.onGridDrop(e, folder.id)}
 				>
-					{#each containerLinks(folder.id) as link, i (link.id)}
+					{#each reorder.containerLinks(folder.id) as link, i (link.id)}
 						<div
 							animate:flip={{ duration: 150 }}
-							class:opacity-40={isDraggedLink(link)}
-							ondragover={(e) => onLinkCardDragOver(e, folder.id, containerLinks(folder.id), i)}
+							class:opacity-40={reorder.isDraggedLink(link)}
+							ondragover={(e) => reorder.onLinkCardDragOver(e, folder.id, reorder.containerLinks(folder.id), i)}
 						>
 							{@render linkCard(link)}
 						</div>
@@ -856,20 +636,20 @@
 	{:else if settings.layout === 'unfolded'}
 		<div
 			class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
-			ondragover={onGridDragOver}
-			ondrop={(e) => onGridDrop(e, null)}
+			ondragover={reorder.onGridDragOver}
+			ondrop={(e) => reorder.onGridDrop(e, null)}
 		>
-			{#each containerLinks('main') as link, i (link.id)}
+			{#each reorder.containerLinks('main') as link, i (link.id)}
 				<div
 					animate:flip={{ duration: 150 }}
-					class:opacity-40={isDraggedLink(link)}
-					ondragover={(e) => onLinkCardDragOver(e, 'main', containerLinks('main'), i)}
+					class:opacity-40={reorder.isDraggedLink(link)}
+					ondragover={(e) => reorder.onLinkCardDragOver(e, 'main', reorder.containerLinks('main'), i)}
 				>
 					{@render linkCard(link)}
 				</div>
 			{/each}
 			{#each foldersInOrder as folder, fi (folder.id)}
-				<div ondragover={(e) => onFolderDragOver(e, fi)} ondrop={onFolderSurfaceDrop}>
+				<div ondragover={(e) => reorder.onFolderDragOver(e, fi)} ondrop={reorder.onFolderSurfaceDrop}>
 					<FolderCard
 						folder={folder}
 						on:open={(e) => openFolder(e.detail)}
@@ -878,11 +658,11 @@
 						on:dropLink={dropLinkOnFolder}
 					/>
 				</div>
-				{#each containerLinks(folder.id) as link, i (link.id)}
+				{#each reorder.containerLinks(folder.id) as link, i (link.id)}
 					<div
 						animate:flip={{ duration: 150 }}
-						class:opacity-40={isDraggedLink(link)}
-						ondragover={(e) => onLinkCardDragOver(e, folder.id, containerLinks(folder.id), i)}
+						class:opacity-40={reorder.isDraggedLink(link)}
+						ondragover={(e) => reorder.onLinkCardDragOver(e, folder.id, reorder.containerLinks(folder.id), i)}
 					>
 						{@render linkCard(link)}
 					</div>
@@ -892,11 +672,11 @@
 	{:else}
 		<div
 			class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
-			ondragover={onGridDragOver}
-			ondrop={(e) => onGridDrop(e, null)}
+			ondragover={reorder.onGridDragOver}
+			ondrop={(e) => reorder.onGridDrop(e, null)}
 		>
 			{#each foldersInOrder as folder, fi (folder.id)}
-				<div animate:flip={{ duration: 150 }} ondragover={(e) => onFolderDragOver(e, fi)} ondrop={onFolderSurfaceDrop}>
+				<div animate:flip={{ duration: 150 }} ondragover={(e) => reorder.onFolderDragOver(e, fi)} ondrop={reorder.onFolderSurfaceDrop}>
 					<FolderCard
 						folder={folder}
 						on:open={(e) => openFolder(e.detail)}
@@ -907,11 +687,11 @@
 				</div>
 			{/each}
 
-			{#each containerLinks('main') as link, i (link.id)}
+			{#each reorder.containerLinks('main') as link, i (link.id)}
 				<div
 					animate:flip={{ duration: 150 }}
-					class:opacity-40={isDraggedLink(link)}
-					ondragover={(e) => onLinkCardDragOver(e, 'main', containerLinks('main'), i)}
+					class:opacity-40={reorder.isDraggedLink(link)}
+					ondragover={(e) => reorder.onLinkCardDragOver(e, 'main', reorder.containerLinks('main'), i)}
 				>
 					{@render linkCard(link)}
 				</div>
