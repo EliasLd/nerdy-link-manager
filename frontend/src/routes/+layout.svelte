@@ -4,6 +4,8 @@
 	import { onMount } from 'svelte';
 	import { settings } from '$lib/settings.svelte';
 	import { wallpaper } from '$lib/wallpaper.svelte';
+	import { toasts } from '$lib/toasts.svelte';
+	import ToastContainer from '$lib/components/ToastContainer.svelte';
 
 	let { children } = $props();
 
@@ -31,3 +33,4 @@
 <div class="nlm-wallpaper" aria-hidden="true"></div>
 <div class="nlm-wallpaper-dim" aria-hidden="true"></div>
 {@render children()}
+<ToastContainer />
