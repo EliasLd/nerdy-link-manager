@@ -10,6 +10,7 @@
 		type LayoutSetting
 	} from '$lib/settings.svelte';
 	import { wallpaper } from '$lib/wallpaper.svelte';
+	import { toasts } from '$lib/toasts.svelte';
 
 	// description shown under the segmented control for the selected option
 	const LAYOUT_OPTIONS: Array<{ value: LayoutSetting; label: string; description: string }> = [
@@ -83,6 +84,7 @@
 
 		try {
 			await wallpaper.setFromFile(file);
+			toasts.ok('wallpaper saved');
 
 			// Give a first-time wallpaper an ambient starting look
 			if (settings.wallpaperBlur === DEFAULT_WALLPAPER_BLUR && settings.wallpaperDim === DEFAULT_WALLPAPER_DIM) {
@@ -102,6 +104,7 @@
 
 		try {
 			await wallpaper.remove();
+			toasts.ok('wallpaper removed');
 		} catch (err) {
 			wallpaperError = err instanceof Error ? err.message : 'Could not remove the wallpaper.';
 		}
