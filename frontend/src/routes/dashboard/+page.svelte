@@ -18,6 +18,7 @@
     import Clock from '$lib/components/Clock.svelte';
     import { settings } from '$lib/settings.svelte';
     import { idFromPayload } from '$lib/dnd.svelte';
+    import { toasts } from '$lib/toasts.svelte';
     import { reorder } from './reorder.svelte';
     import SectionsLayout from './SectionsLayout.svelte';
     import UnfoldedGrid from './UnfoldedGrid.svelte';
@@ -28,7 +29,12 @@
     let allLinks = $state<LinkItem[]>([]);
 	let folders = $state<FolderItem[]>([]);
 	let loading = $state(true);
-	let error = $state('');
+
+	// Api failures land as toasts; sticky only where the page is unusable
+	// without the warning (data load, icon refresh)
+	function apiError(e: unknown, fallback: string, sticky = false) {
+		toasts.error(e instanceof Error ? e.message : fallback, sticky ? { duration: 0 } : undefined);
+	}
 
 	let showAddMenu = $state(false);
 	let showCreateModal = $state(false);
@@ -63,8 +69,7 @@
 			api.reorderLinks(key === 'main' ? null : key, orderedIds)
 				.then(() => loadAll(selectedFolder?.id ?? null, true))
 				.catch((err) => {
-					error = err instanceof Error ? err.message : 'Failed to reorder links';
-					setTimeout(() => (error = ''), 4000);
+					apiError(err, 'Failed to reorder links');
 					loadAll(selectedFolder?.id ?? null);
 				});
 		},
@@ -76,8 +81,7 @@
 			api.reorderFolders(orderedIds)
 				.then(() => loadAll(selectedFolder?.id ?? null, true))
 				.catch((err) => {
-					error = err instanceof Error ? err.message : 'Failed to reorder folders';
-					setTimeout(() => (error = ''), 4000);
+					apiError(err, 'Failed to reorder folders');
 					loadAll(selectedFolder?.id ?? null);
 				});
 		}
@@ -167,7 +171,6 @@
 
     async function loadAll(folderId?: string | null, silent = false) {
         if (!silent) loading = true;
-        error = '';
 
         try {
             const [folderLinks, allFolders, globalLinks] = await Promise.all([
@@ -181,7 +184,7 @@
             allLinks = globalLinks;
 
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to load data';
+            apiError(e, 'Failed to load data', true);
         } finally {
             loading = false;
         }
@@ -245,8 +248,7 @@
 			showCreateModal = false;
 			await loadAll(selectedFolder?.id ?? null);
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Failed to create link';
-            setTimeout(() => (error = ''), 4000);
+			apiError(e, 'Failed to create link');
 		}
 	}
 
@@ -256,8 +258,7 @@
 			showFolderModal = false;
 			await loadAll(selectedFolder?.id ?? null);
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Failed to create folder';
-            setTimeout(() => (error = ''), 4000);
+			apiError(e, 'Failed to create folder');
 		}
 	}
 
@@ -274,8 +275,7 @@
             selectedLink = null;
             await loadAll(selectedFolder?.id ?? null);
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to update link';
-            setTimeout(() => (error = ''), 4000);
+            apiError(e, 'Failed to update link');
         }
     }
 
@@ -289,8 +289,7 @@
             selectedLink = null;
             await loadAll(selectedFolder?.id ?? null);
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to update link folder';
-            setTimeout(() => (error = ''), 4000);
+            apiError(e, 'Failed to update link folder');
         }
     }
 
@@ -303,8 +302,7 @@
 			selectedLink = null;
 			await loadAll(selectedFolder?.id ?? null);
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Failed to delete link';
-            setTimeout(() => (error = ''), 4000);
+			apiError(e, 'Failed to delete link');
 		}
 	}
 
@@ -326,8 +324,7 @@
 			folderActionTarget = null;
 			await loadAll(selectedFolder?.id ?? null);
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Failed to rename folder';
-            setTimeout(() => (error = ''), 4000);
+			apiError(e, 'Failed to rename folder');
 		}
 	}
 
@@ -345,8 +342,7 @@
 			folderActionTarget = null;
 			await loadAll(selectedFolder?.id ?? null);
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Failed to delete folder';
-            setTimeout(() => (error = ''), 4000);
+			apiError(e, 'Failed to delete folder');
 		}
 	}
 
@@ -355,8 +351,7 @@
 			await api.updateLink(link, { folderId: null });
 			await loadAll(selectedFolder?.id ?? null);
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Failed to remove from folder';
-            setTimeout(() => (error = ''), 4000);
+			apiError(e, 'Failed to remove from folder');
 		}
 	}
 
@@ -375,8 +370,7 @@
 			logout();
 			await goto('/auth');
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to change password';
-            setTimeout(() => (error = ''), 4000);
+			apiError(err, 'Failed to change password');
 		}
 	}
 
@@ -389,8 +383,7 @@
             await api.updateLink(link, { folderId: Number(folder.id) });
             await loadAll(selectedFolder?.id ?? null);
         } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to move link to folder';
-            setTimeout(() => (error = ''), 4000);
+            apiError(err, 'Failed to move link to folder');
         }
     }
 
@@ -420,8 +413,7 @@
             await api.updateLink(link, { folderId: null });
             await loadAll(selectedFolder?.id ?? null);
         } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to move link to all links';
-            setTimeout(() => (error = ''), 4000);
+            apiError(err, 'Failed to move link to all links');
         }
     }
 
@@ -510,20 +502,6 @@
         </div>
     {/if}
 
-    {#if error}
-        <div class="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 text-red-300 px-4 py-3 flex items-start gap-3 w-sm">
-            <div class="flex-1 text-sm">{error}</div>
-            <button
-                type="button"
-                class="text-red-300 hover:text-red-200 transition"
-                onclick={() => (error = '')}
-                aria-label="Dismiss error"
-            >
-                ✕
-            </button>
-        </div>
-    {/if}
-
 	{#snippet linkCard(link: LinkItem)}
 		<LinkCompactCard
 			{link}
@@ -533,7 +511,7 @@
 			on:addToFolder={(e) => openAddToFolder(e.detail)}
 			on:delete={(e) => openDelete(e.detail)}
 			on:removeFromFolder={(e) => removeFromFolder(e.detail)}
-			on:iconError={(e) => (error = e.detail)}
+			on:iconError={(e) => toasts.error(e.detail, { duration: 0 })}
 			on:iconUpdated={() => loadAll(selectedFolder?.id ?? null)}
 		/>
 	{/snippet}

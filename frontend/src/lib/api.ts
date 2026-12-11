@@ -76,6 +76,18 @@ async function rawResponse(path: string, options: RequestInit = {}): Promise<Res
 	return res;
 }
 
+// Error bodies are {"error": "..."}; unwrap them so the messages users see
+// in toasts and dialogs stay readable (raw JSON as fallback)
+function errorFrom(text: string, status: number) {
+	try {
+		const data = JSON.parse(text);
+		if (typeof data.error === 'string') return new Error(data.error);
+	} catch {
+		// not json: keep the raw text
+	}
+	return new Error(text || `HTTP ${status}`);
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 	const headers = new Headers(options.headers || {});
 	headers.set('Content-Type', 'application/json');
@@ -84,7 +96,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 	if (!res.ok) {
 		const text = await res.text();
-		throw new Error(text || `HTTP ${res.status}`);
+		throw errorFrom(text, res.status);
 	}
 
 	const contentType = res.headers.get('content-type') ?? '';
@@ -205,7 +217,7 @@ export const api = {
     const res = await rawResponse('/api/wallpaper', { method: 'PUT', body: form });
     if (!res.ok) {
       const text = await res.text();
-      throw new Error(text || `HTTP ${res.status}`);
+      throw errorFrom(text, res.status);
     }
 
     const data = (await res.json()) as { updated_at: string };
