@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/EliasLd/nerdy-link-manager/config"
@@ -19,11 +20,20 @@ import (
 func main() {
 	cfg := config.LoadConfig()
 
+	if len(os.Args) > 1 && os.Args[1] == "backup" {
+		runBackup(cfg)
+		return
+	}
+
 	database, err := db.New(cfg.DBPath)
 	if err != nil {
 		log.Fatalf("[ERROR] Database connection failed: %v", err)
 	}
 	defer database.DB.Close()
+
+	if err := database.Migrate(cfg.MigrationsAutoApply); err != nil {
+		log.Fatalf("[ERROR] Database migration failed: %v", err)
+	}
 
 	userRepo := repositories.NewUserRepository(database.DB)
 	userService := services.NewUserService(userRepo)
