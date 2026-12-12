@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/EliasLd/nerdy-link-manager/config"
@@ -18,6 +19,11 @@ import (
 
 func main() {
 	cfg := config.LoadConfig()
+
+	if len(os.Args) > 1 && os.Args[1] == "backup" {
+		runBackup(cfg)
+		return
+	}
 
 	database, err := db.New(cfg.DBPath)
 	if err != nil {
