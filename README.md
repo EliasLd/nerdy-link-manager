@@ -56,9 +56,22 @@ Optional (with defaults):
 - `BACKEND_PORT` (default: `9001`)
 - `DATA_DIR` (default: `./backend/data`, mounted as `/data` in the pod)
 - `DB_PATH` (default: `/data/nerdy_link_manager.db`)
+- `MIGRATIONS_AUTO_APPLY` (default: `true`; set to `false` to apply migrations by hand)
 
 After installation, the dashboard is available on:
 - `http://localhost:$FRONTEND_PORT`
 
 > [!IMPORTANT]
 > Don't forget to change your password in the UI after the app is deployed.
+
+## Database
+
+Schema migrations are embedded in the backend binary and applied automatically on startup, one transaction per migration, with a log line per file. Upgrading an install whose migrations were applied by hand (or by the former migrate CLI) works automatically on first boot: already-applied migrations are detected and recorded, not re-run.
+
+With `MIGRATIONS_AUTO_APPLY=false` the backend writes nothing: pending migrations are listed in the logs and must be applied by hand.
+
+### Backups
+
+Run the backend binary with the `backup` argument to write a consistent snapshot of the database to `backups/nerdy_link_manager-<timestamp>.db` under the data directory (e.g. `podman exec nerdy-lm-backend ./app backup`). The 7 most recent backups are kept, and running it while the server is up is safe.
+
+Note: files in `DATA_DIR` (custom wallpapers, icons) live outside the database and are not included in the backup.
