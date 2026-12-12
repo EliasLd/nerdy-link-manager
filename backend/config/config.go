@@ -3,6 +3,7 @@ package config
 import (
 	"log"
 	"os"
+	"strconv"
 
 	"github.com/joho/godotenv"
 )
@@ -12,6 +13,7 @@ type Config struct {
 	JWTSecret            string
 	DBPath               string
 	DataDir              string
+	MigrationsAutoApply  bool
 	InitialAdminEmail    string
 	InitialAdminPassword string
 }
@@ -29,6 +31,7 @@ func LoadConfig() *Config {
 		JWTSecret:            getEnv("JWT_SECRET", ""),
 		DBPath:               getEnv("DB_PATH", "internal/db/nerdy_link_manager.db"),
 		DataDir:              getEnv("DATA_DIR", "data"),
+		MigrationsAutoApply:  getEnvBool("MIGRATIONS_AUTO_APPLY", true),
 		InitialAdminEmail:    getEnv("INITIAL_ADMIN_EMAIL", ""),
 		InitialAdminPassword: getEnv("INITIAL_ADMIN_PASSWORD", ""),
 	}
@@ -39,4 +42,18 @@ func getEnv(key, fallback string) string {
 		return value
 	}
 	return fallback
+}
+
+func getEnvBool(key string, fallback bool) bool {
+	value, exists := os.LookupEnv(key)
+	if !exists {
+		return fallback
+	}
+
+	parsed, err := strconv.ParseBool(value)
+	if err != nil {
+		log.Printf("[WARN] Invalid boolean for %s: %q, using %v.", key, value, fallback)
+		return fallback
+	}
+	return parsed
 }

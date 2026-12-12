@@ -25,6 +25,10 @@ func main() {
 	}
 	defer database.DB.Close()
 
+	if err := database.Migrate(cfg.MigrationsAutoApply); err != nil {
+		log.Fatalf("[ERROR] Database migration failed: %v", err)
+	}
+
 	userRepo := repositories.NewUserRepository(database.DB)
 	userService := services.NewUserService(userRepo)
 
