@@ -19,6 +19,8 @@
 
 <div
 	class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-10 gap-2"
+	role="list"
+	aria-label="folders and links"
 	ondragover={reorder.onGridDragOver}
 	ondrop={(e) => reorder.onGridDrop(e, selectedFolder.id)}
 >
@@ -27,6 +29,7 @@
 			{@render folderCard(folder)}
 			{#each reorder.containerLinks(selectedFolder.id) as link, i (link.id)}
 				<div
+					role="listitem"
 					animate:flip={{ duration: 150 }}
 					class:opacity-40={reorder.isDraggedLink(link)}
 					ondragover={(e) => reorder.onLinkCardDragOver(e, selectedFolder.id, reorder.containerLinks(selectedFolder.id), i)}
