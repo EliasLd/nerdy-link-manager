@@ -23,17 +23,19 @@
 
 	let menuOpen = $state(false);
 	let rootRef: HTMLDivElement | null = null;
-	let menuRef: HTMLDivElement | null = null;
+	let menuRef = $state<HTMLDivElement | null>(null);
 	let fileInput: HTMLInputElement | null = null;
 
 	let menuStyle = $state('right: 0.375rem; top: 1.75rem;');
 
-	const baseCandidates = getFaviconCandidates(link.url);
-	const candidates = link.customIcon
-		? [link.customIcon]
+	// svelte-ignore state_referenced_locally
+	const { url, faviconUrl, customIcon } = link;
+	const baseCandidates = getFaviconCandidates(url);
+	const candidates = customIcon
+		? [customIcon]
 		: [
-				...(link.faviconUrl ? [link.faviconUrl] : []),
-				...baseCandidates.filter((c) => c !== link.faviconUrl)
+				...(faviconUrl ? [faviconUrl] : []),
+				...baseCandidates.filter((c) => c !== faviconUrl)
 		  ];
 
 	let faviconSrc = $state(candidates[0] ?? '');
@@ -199,6 +201,7 @@
 <input type="file" accept="image/*" class="hidden" bind:this={fileInput} onchange={onIconFile} />
 
 <div
+	role="group"
 	class="cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-all duration-300 ease-out overflow-visible
     shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_0_18px_rgba(255,255,255,0.06)]
     hover:shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_0_26px_rgba(255,255,255,0.16)]
@@ -259,7 +262,7 @@
 				draggable="false"
 			/>
 		{:else}
-			<div class="w-7 h-7 rounded-sm bg-white/10 border border-white/25" draggable="false" />
+			<div class="w-7 h-7 rounded-sm bg-white/10 border border-white/25" draggable="false"></div>
 		{/if}
 	</button>
 
