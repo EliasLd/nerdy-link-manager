@@ -246,7 +246,7 @@
 					{:else}
 						<div
 							class="w-5 h-5 rounded-sm bg-white/10 border border-white/25"
-						/>
+						></div>
 					{/if}
 
 					<div class="min-w-0 flex-1">
@@ -291,6 +291,7 @@
 {#if open}
 	<div
 		class="fixed inset-0 bg-black/40 backdrop-blur-sm z-30"
+		role="presentation"
 		onclick={closeSearch}
 	></div>
 {/if}
