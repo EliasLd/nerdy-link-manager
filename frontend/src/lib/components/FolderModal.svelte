@@ -10,7 +10,9 @@
 		initial
 	}: { mode?: 'create' | 'edit'; initial?: FolderItem | null } = $props();
 
-	let name = $state(initial?.name ?? '');
+	// svelte-ignore state_referenced_locally
+	const seed = initial ?? null;
+	let name = $state(seed?.name ?? '');
 	let error = $state('');
 	let nameInput: HTMLInputElement;
 
