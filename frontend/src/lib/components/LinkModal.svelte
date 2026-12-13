@@ -13,9 +13,11 @@
 		initial
 	}: { mode?: 'create' | 'edit'; initial?: LinkItem | null } = $props();
 
-	let name = $state(initial?.name ?? '');
-	let url = $state(initial?.url ?? '');
-	let description = $state(initial?.description ?? '');
+	// svelte-ignore state_referenced_locally
+	const seed = initial ?? null;
+	let name = $state(seed?.name ?? '');
+	let url = $state(seed?.url ?? '');
+	let description = $state(seed?.description ?? '');
 	let error = $state('');
 	let nameInput: HTMLInputElement;
 
