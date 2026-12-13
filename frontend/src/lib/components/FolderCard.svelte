@@ -14,7 +14,7 @@
 
 	let menuOpen = $state(false);
 	let rootRef: HTMLDivElement | null = null;
-	let menuRef: HTMLDivElement | null = null; let menuStyle = $state('right: 0.375rem; top: 1.75rem;');
+	let menuRef = $state<HTMLDivElement | null>(null); let menuStyle = $state('right: 0.375rem; top: 1.75rem;');
 
 	async function openMenu() {
 		menuOpen = true;
@@ -110,6 +110,12 @@ class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-
 	tabindex="0"
 	bind:this={rootRef}
 	onclick={() => dispatch('open', folder)}
+	onkeydown={(e) => {
+		if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
+			dispatch('open', folder);
+		}
+	}}
 	draggable="true"
 	ondragstart={onDragStart}
 	ondragend={() => dragState.clear()}
