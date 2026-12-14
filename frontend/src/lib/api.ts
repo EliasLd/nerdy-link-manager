@@ -4,7 +4,9 @@ import { logout } from '$lib/auth';
 import type {
   AuthResponse,
   BackendLinkItem,
+  BackendStatsSummary,
   LinkItem,
+  StatsSummary,
   CreateLinkPayload,
   UpdateLinkPayload,
   BackendFolder,
@@ -28,6 +30,7 @@ function mapLinkFromBackend(item: BackendLinkItem): LinkItem {
     createdAt: item.created_at,
     updatedAt: item.updated_at,
     clicks: item.click_count,
+    lastClickAt: item.clicks_last_at ?? null,
     folderId: item.folder_id != null ? String(item.folder_id) : null,
     customIcon: item.custom_icon ?? null,
     faviconUrl: item.favicon_url ?? null
@@ -146,6 +149,15 @@ export const api = {
     const qs = params.toString();
     const raw = await request<BackendLinkItem[]>(`/api/links${qs ? `?${qs}` : ''}`);
     return raw.map(mapLinkFromBackend);
+  },
+
+  getStats: async (days = 30): Promise<StatsSummary> => {
+    const raw = await request<BackendStatsSummary>(`/api/stats?days=${days}`);
+    return {
+      totalClicks: raw.total_clicks,
+      topLinks: raw.top_links.map(mapLinkFromBackend),
+      clicksOverTime: raw.clicks_over_time
+    };
   },
 
   registerClick: (id: string) =>

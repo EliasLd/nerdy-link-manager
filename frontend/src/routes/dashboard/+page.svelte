@@ -15,6 +15,7 @@
 	import SearchBar from '$lib/components/SearchBar.svelte';
 	import ChangePasswordModal from '$lib/components/ChangePasswordModal.svelte';
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
+	import StatsDialog from '$lib/components/StatsDialog.svelte';
     import Clock from '$lib/components/Clock.svelte';
     import { settings } from '$lib/settings.svelte';
     import { idFromPayload } from '$lib/dnd.svelte';
@@ -45,6 +46,7 @@
 	let showAddToFolder = $state(false);
 	let showChangePassword = $state(false);
 	let showSettings = $state(false);
+	let showStats = $state(false);
 
 	let selectedLink = $state<LinkItem | null>(null);
 	let selectedFolder = $state<FolderItem | null>(null);
@@ -445,6 +447,16 @@
         </div>
 
         <div class="flex items-center gap-2">
+            <button
+                class="btn-ghost !p-0 w-9 h-9 grid place-items-center"
+                onclick={() => (showStats = true)}
+                aria-label="Open stats"
+                title="Stats"
+            >
+                <svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor" aria-hidden="true">
+                    <path d="M4 4.5h1.5v14.6H4zM10.5 8h1.5v11.1h-1.5zM17 11.5h1.5v7.6H17zM2.5 20.5h19V22h-19z"/>
+                </svg>
+            </button>
             <button class="btn-primary !p-0 w-9 h-9 grid place-items-center font-bold leading-none" onclick={openAddMenu}>+</button>
             <button
                 class="btn-ghost !p-0 w-9 h-9 grid place-items-center"
@@ -616,4 +628,8 @@
 		on:changePassword={() => (showChangePassword = true)}
 		on:logout={doLogout}
 	/>
+{/if}
+
+{#if showStats}
+	<StatsDialog on:close={() => (showStats = false)} />
 {/if}
