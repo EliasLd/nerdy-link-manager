@@ -10,9 +10,21 @@ export type BackendLinkItem = {
   created_at: string;
   updated_at: string;
   click_count: number;
+  clicks_last_at?: string | null;
   folder_id?: number | null;
   custom_icon?: string | null;
   favicon_url?: string | null;
+};
+
+export type BackendClicksPoint = {
+  date: string;
+  clicks: number;
+};
+
+export type BackendStatsSummary = {
+  total_clicks: number;
+  top_links: BackendLinkItem[];
+  clicks_over_time: BackendClicksPoint[];
 };
 
 export type BackendFolder = {
@@ -30,9 +42,21 @@ export type LinkItem = {
   createdAt?: string;
   updatedAt?: string;
   clicks?: number;
+  lastClickAt?: string | null;
   folderId?: string | null;
   customIcon?: string | null;
   faviconUrl?: string | null;
+};
+
+export type ClicksPoint = {
+  date: string;
+  clicks: number;
+};
+
+export type StatsSummary = {
+  totalClicks: number;
+  topLinks: LinkItem[];
+  clicksOverTime: ClicksPoint[];
 };
 
 export type FolderItem = {
