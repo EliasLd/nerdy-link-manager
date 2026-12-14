@@ -44,11 +44,15 @@ func main() {
 	linkRepo := repositories.NewLinkRepository(database.DB)
 	linkService := services.NewLinkService(linkRepo, folderRepo)
 
+	statsRepo := repositories.NewStatsRepository(database.DB)
+	statsService := services.NewStatsService(statsRepo)
+
 	jwtManager := auth.NewJWTManager(cfg.JWTSecret, time.Hour*3600)
 
 	authHandler := handlers.NewAuthHandler(userService, jwtManager)
 	folderHandler := handlers.NewFolderHandler(folderService)
 	linkHandler := handlers.NewLinkHandler(linkService)
+	statsHandler := handlers.NewStatsHandler(statsService)
 
 	wallpaperService := services.NewWallpaperService(userRepo, cfg.DataDir)
 	wallpaperHandler := handlers.NewWallpaperHandler(wallpaperService)
@@ -69,7 +73,7 @@ func main() {
 
 	authMiddleware := middleware.AuthMiddleware(*jwtManager)
 
-	r := router.New(authHandler, linkHandler, folderHandler, wallpaperHandler, authMiddleware)
+	r := router.New(authHandler, linkHandler, folderHandler, statsHandler, wallpaperHandler, authMiddleware)
 
 	log.Println("[INFO] Starting server on port", cfg.Port)
 	log.Fatal(http.ListenAndServe(":"+cfg.Port, r))

@@ -13,6 +13,7 @@ func New(
 	authHandler *handlers.AuthHandler,
 	LinkHandler *handlers.LinkHandler,
 	folderHandler *handlers.FolderHandler,
+	statsHandler *handlers.StatsHandler,
 	wallpaperHandler *handlers.WallpaperHandler,
 	authMiddleware func(http.Handler) http.Handler,
 ) http.Handler {
@@ -103,6 +104,9 @@ func New(
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		}
 	})))
+
+	// stats routes (protected)
+	mux.Handle("GET /api/stats", authMiddleware(http.HandlerFunc(statsHandler.GetStats)))
 
 	// wallpaper routes (protected): upload replaces, get serves, delete clears
 	mux.Handle("/api/wallpaper", authMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
