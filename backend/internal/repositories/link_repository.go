@@ -58,7 +58,8 @@ type Link struct {
 
 type LinkWithStats struct {
 	Link
-	ClickCount int64 `json:"click_count"`
+	ClickCount    int64      `json:"click_count"`
+	LastClickedAt *time.Time `json:"clicks_last_at,omitempty"`
 }
 
 type LinkRepository interface {
@@ -301,7 +302,8 @@ func (r *sqliteLinkRepository) GetLinkStats(ctx context.Context, userID int64, l
 	query := `
 		SELECT
 			l.id, l.title, l.url, l.description, l.folder_id, l.custom_icon, l.favicon_url, l.created_at, l.updated_at,
-			COUNT(lc.id) as click_count
+			COUNT(lc.id) as click_count,
+			MAX(lc.clicked_at) as clicks_last_at
 		FROM links l
 		LEFT JOIN link_clicks lc ON l.id = lc.link_id
 		WHERE l.id = ? AND l.user_id = ?
@@ -315,6 +317,7 @@ func (r *sqliteLinkRepository) GetLinkStats(ctx context.Context, userID int64, l
 	var folderID sql.NullInt64
 	var customIcon sql.NullString
 	var faviconURL sql.NullString
+	var lastClickedAt sql.NullString
 
 	err := row.Scan(
 		&linkStats.ID,
@@ -327,6 +330,7 @@ func (r *sqliteLinkRepository) GetLinkStats(ctx context.Context, userID int64, l
 		&linkStats.CreatedAt,
 		&linkStats.UpdatedAt,
 		&linkStats.ClickCount,
+		&lastClickedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -344,6 +348,7 @@ func (r *sqliteLinkRepository) GetLinkStats(ctx context.Context, userID int64, l
 	if faviconURL.Valid {
 		linkStats.FaviconURL = &faviconURL.String
 	}
+	linkStats.LastClickedAt = parseClickTimestamp(lastClickedAt)
 
 	return &linkStats, nil
 }
@@ -353,7 +358,8 @@ func (r *sqliteLinkRepository) GetAllLinksWithStats(ctx context.Context, userID 
 	query := `
 		SELECT
 			l.id, l.title, l.url, l.description, l.folder_id, l.custom_icon, l.favicon_url, l.created_at, l.updated_at,
-			COUNT(lc.id) as click_count
+			COUNT(lc.id) as click_count,
+			MAX(lc.clicked_at) as clicks_last_at
 		FROM links l
 		LEFT JOIN link_clicks lc ON l.id = lc.link_id
 		WHERE l.user_id = ?
@@ -384,6 +390,7 @@ func (r *sqliteLinkRepository) GetAllLinksWithStats(ctx context.Context, userID 
 		var folderIDNull sql.NullInt64
 		var customIcon sql.NullString
 		var faviconURL sql.NullString
+		var lastClickedAt sql.NullString
 
 		err := rows.Scan(
 			&linkStats.ID,
@@ -396,6 +403,7 @@ func (r *sqliteLinkRepository) GetAllLinksWithStats(ctx context.Context, userID 
 			&linkStats.CreatedAt,
 			&linkStats.UpdatedAt,
 			&linkStats.ClickCount,
+			&lastClickedAt,
 		)
 		if err != nil {
 			return nil, err
@@ -413,6 +421,7 @@ func (r *sqliteLinkRepository) GetAllLinksWithStats(ctx context.Context, userID 
 		if faviconURL.Valid {
 			linkStats.FaviconURL = &faviconURL.String
 		}
+		linkStats.LastClickedAt = parseClickTimestamp(lastClickedAt)
 
 		links = append(links, linkStats)
 	}
