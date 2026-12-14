@@ -3,6 +3,7 @@
 	import type { LinkItem } from '$lib/types';
 	import { getFaviconCandidates } from '$lib/favicon';
 	import { api } from '$lib/api';
+	import { timeAgo } from '$lib/time';
 	import { DRAG_LINK_PREFIX, dragState } from '$lib/dnd.svelte';
 
 	let { link }: { link: LinkItem } = $props();
@@ -218,6 +219,15 @@
 	>
 		⋯
 	</button>
+
+	{#if (link.clicks ?? 0) > 0}
+		<span
+			class="absolute top-1.5 left-1.5 z-10 font-mono text-[10px] leading-4 text-gray-400 bg-black/60 rounded px-1"
+			title={link.lastClickAt ? `last opened ${timeAgo(link.lastClickAt)}` : undefined}
+		>
+			{link.clicks}×
+		</span>
+	{/if}
 
 	{#if menuOpen}
 		<div
