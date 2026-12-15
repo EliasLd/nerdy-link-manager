@@ -34,6 +34,20 @@ export type BackendFolder = {
   updated_at: string;
 };
 
+export type BackendImportCounts = {
+  links_imported: number;
+  links_skipped: number;
+  folders_created: number;
+  folders_reused: number;
+};
+
+export type ImportCounts = {
+  linksImported: number;
+  linksSkipped: number;
+  foldersCreated: number;
+  foldersReused: number;
+};
+
 export type LinkItem = {
   id: string;
   name: string;

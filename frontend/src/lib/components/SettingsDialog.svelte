@@ -11,6 +11,7 @@
 	} from '$lib/settings.svelte';
 	import { wallpaper } from '$lib/wallpaper.svelte';
 	import { toasts } from '$lib/toasts.svelte';
+	import { api } from '$lib/api';
 
 	// description shown under the segmented control for the selected option
 	const LAYOUT_OPTIONS: Array<{ value: LayoutSetting; label: string; description: string }> = [
@@ -24,6 +25,7 @@
 		register: void;
 		changePassword: void;
 		logout: void;
+		imported: void;
 	}>();
 
 	// Classic dark greys, first entry is the app default
@@ -42,9 +44,12 @@
 	let hexError = $state('');
 
 	let fileInput: HTMLInputElement | null = null;
+	let bookmarkInput: HTMLInputElement | null = null;
 	let wallpaperUploading = $state(false);
 	let wallpaperError = $state('');
 	let showRemoveConfirm = $state(false);
+	let importing = $state(false);
+	let exporting = $state(false);
 
 	// Keep the field in sync when the background changes from a preset click
 	$effect(() => {
@@ -95,6 +100,44 @@
 			wallpaperError = err instanceof Error ? err.message : 'Upload failed.';
 		} finally {
 			wallpaperUploading = false;
+		}
+	}
+
+	async function onBookmarksPicked(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		// Reset so picking the same file again still fires a change event
+		input.value = '';
+		if (!file) return;
+
+		importing = true;
+		try {
+			const counts = await api.importBookmarks(file);
+
+			const skipped = counts.linksSkipped > 0 ? ` (${counts.linksSkipped} skipped)` : '';
+			toasts.ok(`imported ${counts.linksImported} links${skipped}`);
+			dispatch('imported');
+		} catch (err) {
+			toasts.error(err instanceof Error ? err.message : 'Import failed.');
+		} finally {
+			importing = false;
+		}
+	}
+
+	async function exportBookmarks(kind: 'html' | 'json') {
+		exporting = true;
+		try {
+			if (kind === 'html') {
+				await api.exportBookmarksHTML();
+				toasts.ok('bookmarks.html exported');
+			} else {
+				await api.exportBookmarksJSON();
+				toasts.ok('archive.json exported');
+			}
+		} catch (err) {
+			toasts.error(err instanceof Error ? err.message : 'Export failed.');
+		} finally {
+			exporting = false;
 		}
 	}
 
@@ -265,6 +308,38 @@
 			class="w-full accent-white disabled:opacity-50"
 		/>
 	</div>
+
+	<p class="text-xs uppercase tracking-widest text-gray-500 mt-5 mb-2">Data</p>
+	<div class="space-y-2">
+		<button
+			class="btn-ghost w-full text-left disabled:opacity-50"
+			onclick={() => bookmarkInput?.click()}
+			disabled={importing}
+		>
+			{importing ? 'Importing…' : 'Import bookmarks file'}
+		</button>
+		<button
+			class="btn-ghost w-full text-left disabled:opacity-50"
+			onclick={() => exportBookmarks('html')}
+			disabled={exporting}
+		>
+			Export bookmarks.html
+		</button>
+		<button
+			class="btn-ghost w-full text-left disabled:opacity-50"
+			onclick={() => exportBookmarks('json')}
+			disabled={exporting}
+		>
+			Export archive.json
+		</button>
+	</div>
+	<input
+		bind:this={bookmarkInput}
+		type="file"
+		accept=".html,.htm"
+		class="hidden"
+		onchange={onBookmarksPicked}
+	/>
 </Modal>
 
 {#if showRemoveConfirm}

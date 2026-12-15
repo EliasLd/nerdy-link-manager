@@ -10,9 +10,11 @@ import type {
   CreateLinkPayload,
   UpdateLinkPayload,
   BackendFolder,
+  BackendImportCounts,
   FolderItem,
   CreateFolderPayload,
-  UpdateFolderPayload
+  UpdateFolderPayload,
+  ImportCounts
 } from '$lib/types';
 
 const API_BASE = env.PUBLIC_API_URL;
@@ -43,6 +45,15 @@ function mapFolderFromBackend(item: BackendFolder): FolderItem {
     name: item.name,
     createdAt: item.created_at,
     updatedAt: item.updated_at
+  };
+}
+
+function mapImportCounts(item: BackendImportCounts): ImportCounts {
+  return {
+    linksImported: item.links_imported,
+    linksSkipped: item.links_skipped,
+    foldersCreated: item.folders_created,
+    foldersReused: item.folders_reused
   };
 }
 
@@ -257,4 +268,42 @@ export const api = {
     const updatedAt = res.headers.get('ETag')?.replaceAll('"', '') ?? '';
     return { blob: await res.blob(), updatedAt };
   },
+
+  importBookmarks: async (file: File): Promise<ImportCounts> => {
+    const form = new FormData();
+    form.append('file', file);
+
+    const res = await rawResponse('/api/links/import', { method: 'POST', body: form });
+    if (!res.ok) {
+      const text = await res.text();
+      throw errorFrom(text, res.status);
+    }
+
+    return mapImportCounts((await res.json()) as BackendImportCounts);
+  },
+
+  // Bookmark exports bypass request(): the response is a file download, so
+  // the bytes are turned into a blob and handed straight to the browser
+  exportBookmarksHTML: () => downloadExport('/api/export/bookmarks.html', 'bookmarks'),
+  exportBookmarksJSON: () => downloadExport('/api/export/bookmarks.json', 'nlm-archive')
 };
+
+// Triggers a browser download for an authenticated GET export, with today's
+// date in the suggested filename.
+async function downloadExport(path: string, baseName: string): Promise<void> {
+  const res = await rawResponse(path);
+  if (!res.ok) {
+    const text = await res.text();
+    throw errorFrom(text, res.status);
+  }
+
+  const stamp = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+  const url = URL.createObjectURL(await res.blob());
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `${baseName}-${stamp}${path.endsWith('.html') ? '.html' : '.json'}`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
