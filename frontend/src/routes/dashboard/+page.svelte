@@ -627,6 +627,7 @@
 		on:register={() => goToRegister()}
 		on:changePassword={() => (showChangePassword = true)}
 		on:logout={doLogout}
+		on:imported={() => loadAll(selectedFolder?.id ?? null)}
 	/>
 {/if}
 
