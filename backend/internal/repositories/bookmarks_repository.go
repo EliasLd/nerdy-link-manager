@@ -20,10 +20,43 @@ type ImportCounts struct {
 	FoldersReused  int64 `json:"folders_reused"`
 }
 
+// BookmarkFolder is an export-only folder view; it carries the position the
+// regular Folder model does not expose.
+type BookmarkFolder struct {
+	ID       int64  `json:"id"`
+	Name     string `json:"name"`
+	Position int64  `json:"position"`
+}
+
+// BookmarkLink is an export-only link view: every stored field plus position
+// and click count, so the JSON archive is full fidelity.
+type BookmarkLink struct {
+	ID          int64     `json:"id"`
+	Title       string    `json:"title"`
+	URL         string    `json:"url"`
+	Description *string   `json:"description,omitempty"`
+	FolderID    *int64    `json:"folder_id,omitempty"`
+	CustomIcon  *string   `json:"custom_icon,omitempty"`
+	FaviconURL  *string   `json:"favicon_url,omitempty"`
+	Position    int64     `json:"position"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	ClickCount  int64     `json:"click_count"`
+}
+
+// BookmarksSnapshot is the user's full bookmarks state in display order.
+type BookmarksSnapshot struct {
+	Folders []BookmarkFolder `json:"folders"`
+	Links   []BookmarkLink   `json:"links"`
+}
+
 type BookmarksRepository interface {
 	// Import merges a flattened bookmarks plan in one transaction: all of it
 	// or nothing.
 	Import(ctx context.Context, userID int64, plan *bookmarks.Plan) (ImportCounts, error)
+
+	// ExportSnapshot reads everything the exports render, in display order.
+	ExportSnapshot(ctx context.Context, userID int64) (*BookmarksSnapshot, error)
 }
 
 type sqliteBookmarksRepository struct {
@@ -202,4 +235,91 @@ func (r *sqliteBookmarksRepository) Import(ctx context.Context, userID int64, pl
 	}
 
 	return counts, tx.Commit()
+}
+
+// ExportSnapshot reads the user's folders and links in display order
+// (position ASC, newest first within a position), links joined with their
+// click counts for archive fidelity.
+func (r *sqliteBookmarksRepository) ExportSnapshot(ctx context.Context, userID int64) (*BookmarksSnapshot, error) {
+	snapshot := &BookmarksSnapshot{
+		Folders: []BookmarkFolder{},
+		Links:   []BookmarkLink{},
+	}
+
+	folderRows, err := r.db.QueryContext(ctx, `
+		SELECT id, name, position
+		FROM folders
+		WHERE user_id = ?
+		ORDER BY position ASC, created_at DESC
+	`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer folderRows.Close()
+
+	for folderRows.Next() {
+		var folder BookmarkFolder
+		if err := folderRows.Scan(&folder.ID, &folder.Name, &folder.Position); err != nil {
+			return nil, err
+		}
+		snapshot.Folders = append(snapshot.Folders, folder)
+	}
+	if err := folderRows.Err(); err != nil {
+		return nil, err
+	}
+	folderRows.Close()
+
+	linkRows, err := r.db.QueryContext(ctx, `
+		SELECT
+			l.id, l.title, l.url, l.description, l.folder_id, l.custom_icon, l.favicon_url, l.position, l.created_at, l.updated_at,
+			COUNT(lc.id) as click_count
+		FROM links l
+		LEFT JOIN link_clicks lc ON l.id = lc.link_id
+		WHERE l.user_id = ?
+		GROUP BY l.id
+		ORDER BY l.position ASC, l.created_at DESC
+	`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer linkRows.Close()
+
+	for linkRows.Next() {
+		var link BookmarkLink
+		var description, customIcon, faviconURL sql.NullString
+		var folderID sql.NullInt64
+
+		if err := linkRows.Scan(
+			&link.ID,
+			&link.Title,
+			&link.URL,
+			&description,
+			&folderID,
+			&customIcon,
+			&faviconURL,
+			&link.Position,
+			&link.CreatedAt,
+			&link.UpdatedAt,
+			&link.ClickCount,
+		); err != nil {
+			return nil, err
+		}
+
+		if description.Valid {
+			link.Description = &description.String
+		}
+		if folderID.Valid {
+			link.FolderID = &folderID.Int64
+		}
+		if customIcon.Valid {
+			link.CustomIcon = &customIcon.String
+		}
+		if faviconURL.Valid {
+			link.FaviconURL = &faviconURL.String
+		}
+
+		snapshot.Links = append(snapshot.Links, link)
+	}
+
+	return snapshot, linkRows.Err()
 }

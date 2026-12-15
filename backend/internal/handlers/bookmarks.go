@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/EliasLd/nerdy-link-manager/internal/middleware"
 	"github.com/EliasLd/nerdy-link-manager/internal/services"
@@ -54,4 +56,46 @@ func (h *BookmarksHandler) Import(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respondJSON(w, http.StatusOK, counts)
+}
+
+// GET /api/export/bookmarks.html
+func (h *BookmarksHandler) ExportHTML(w http.ResponseWriter, r *http.Request) {
+	userID, ok := middleware.GetUserID(r.Context())
+	if !ok {
+		respondJSON(w, http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		return
+	}
+
+	data, err := h.service.ExportHTML(r.Context(), userID)
+	if err != nil {
+		respondJSON(w, http.StatusInternalServerError, ErrorResponse{Error: "failed to export bookmarks"})
+		return
+	}
+
+	stamp := time.Now().UTC().Format("20060102")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", "bookmarks-"+stamp+".html"))
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(data)
+}
+
+// GET /api/export/bookmarks.json
+func (h *BookmarksHandler) ExportJSON(w http.ResponseWriter, r *http.Request) {
+	userID, ok := middleware.GetUserID(r.Context())
+	if !ok {
+		respondJSON(w, http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		return
+	}
+
+	data, err := h.service.ExportJSON(r.Context(), userID)
+	if err != nil {
+		respondJSON(w, http.StatusInternalServerError, ErrorResponse{Error: "failed to export bookmarks"})
+		return
+	}
+
+	stamp := time.Now().UTC().Format("20060102")
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", "nlm-archive-"+stamp+".json"))
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(data)
 }

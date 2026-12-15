@@ -133,6 +133,23 @@ func New(
 		}
 	})))
 
+	// bookmark export routes (protected): two download flavors
+	mux.Handle("/api/export/", authMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+
+		switch r.URL.Path {
+		case "/api/export/bookmarks.html":
+			bookmarksHandler.ExportHTML(w, r)
+		case "/api/export/bookmarks.json":
+			bookmarksHandler.ExportJSON(w, r)
+		default:
+			http.Error(w, "not found", http.StatusNotFound)
+		}
+	})))
+
 	if os.Getenv("ENABLE_DEPLOYMENT_ENDPOINT") == "true" {
 		mux.HandleFunc("/deploy", handlers.DeployHandler)
 	}
