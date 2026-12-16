@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"strconv"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -16,6 +17,8 @@ type Config struct {
 	MigrationsAutoApply  bool
 	InitialAdminEmail    string
 	InitialAdminPassword string
+	// Period between background link-health sweeps; 0 disables them
+	HealthCheckInterval time.Duration
 }
 
 // Reads environment file and returns config
@@ -34,6 +37,7 @@ func LoadConfig() *Config {
 		MigrationsAutoApply:  getEnvBool("MIGRATIONS_AUTO_APPLY", true),
 		InitialAdminEmail:    getEnv("INITIAL_ADMIN_EMAIL", ""),
 		InitialAdminPassword: getEnv("INITIAL_ADMIN_PASSWORD", ""),
+		HealthCheckInterval:  getEnvDuration("HEALTH_CHECK_INTERVAL", time.Hour),
 	}
 }
 
@@ -55,5 +59,20 @@ func getEnvBool(key string, fallback bool) bool {
 		log.Printf("[WARN] Invalid boolean for %s: %q, using %v.", key, value, fallback)
 		return fallback
 	}
+	return parsed
+}
+
+func getEnvDuration(key string, fallback time.Duration) time.Duration {
+	value, exists := os.LookupEnv(key)
+	if !exists {
+		return fallback
+	}
+
+	parsed, err := time.ParseDuration(value)
+	if err != nil {
+		log.Printf("[WARN] Invalid duration for %s: %q, using %v.", key, value, fallback)
+		return fallback
+	}
+
 	return parsed
 }

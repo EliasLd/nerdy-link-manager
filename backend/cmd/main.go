@@ -65,6 +65,11 @@ func main() {
 	healthService := services.NewHealthService(healthRepo)
 	healthHandler := handlers.NewHealthHandler(healthService)
 
+	if cfg.HealthCheckInterval > 0 {
+		go healthService.RunSweeps(context.Background(), cfg.HealthCheckInterval)
+		log.Println("[INFO] Link health sweeps enabled, interval", cfg.HealthCheckInterval)
+	}
+
 	created, err := userService.BootstrapInitialUser(
 		context.Background(),
 		cfg.InitialAdminEmail,
