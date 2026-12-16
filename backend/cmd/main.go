@@ -61,6 +61,10 @@ func main() {
 	bookmarksService := services.NewBookmarksService(bookmarksRepo)
 	bookmarksHandler := handlers.NewBookmarksHandler(bookmarksService)
 
+	healthRepo := repositories.NewHealthRepository(database.DB)
+	healthService := services.NewHealthService(healthRepo)
+	healthHandler := handlers.NewHealthHandler(healthService)
+
 	created, err := userService.BootstrapInitialUser(
 		context.Background(),
 		cfg.InitialAdminEmail,
@@ -77,7 +81,7 @@ func main() {
 
 	authMiddleware := middleware.AuthMiddleware(*jwtManager)
 
-	r := router.New(authHandler, linkHandler, folderHandler, statsHandler, wallpaperHandler, bookmarksHandler, authMiddleware)
+	r := router.New(authHandler, linkHandler, folderHandler, statsHandler, wallpaperHandler, bookmarksHandler, healthHandler, authMiddleware)
 
 	log.Println("[INFO] Starting server on port", cfg.Port)
 	log.Fatal(http.ListenAndServe(":"+cfg.Port, r))
