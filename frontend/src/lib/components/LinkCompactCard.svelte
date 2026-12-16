@@ -4,6 +4,7 @@
 	import { getFaviconCandidates } from '$lib/favicon';
 	import { api } from '$lib/api';
 	import { timeAgo } from '$lib/time';
+	import { isLinkDead } from '$lib/link-status';
 	import { DRAG_LINK_PREFIX, dragState } from '$lib/dnd.svelte';
 
 	let { link }: { link: LinkItem } = $props();
@@ -276,7 +277,13 @@
 		{/if}
 	</button>
 
-	<p class="absolute bottom-1 left-1 right-1 text-center text-[11px] text-white truncate px-1 bg-black/60 rounded">
-		{link.name}
+	<p class="absolute bottom-1 left-1 right-1 flex items-center justify-center gap-1 text-center text-[11px] text-white px-1 bg-black/60 rounded">
+		{#if isLinkDead(link.lastStatus)}
+			<span
+				class="w-1.5 h-1.5 shrink-0 rounded-full bg-rose-400/90"
+				title={`dead · ${link.lastStatus} · checked ${link.lastCheckedAt ? timeAgo(link.lastCheckedAt) : ''}`}
+			></span>
+		{/if}
+		<span class="truncate min-w-0">{link.name}</span>
 	</p>
 </div>

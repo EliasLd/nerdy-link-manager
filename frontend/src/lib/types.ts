@@ -14,6 +14,8 @@ export type BackendLinkItem = {
   folder_id?: number | null;
   custom_icon?: string | null;
   favicon_url?: string | null;
+  last_status?: string | null;
+  last_checked_at?: string | null;
 };
 
 export type BackendClicksPoint = {
@@ -41,6 +43,12 @@ export type BackendImportCounts = {
   folders_reused: number;
 };
 
+export type CheckCounts = {
+  checked: number;
+  alive: number;
+  dead: number;
+};
+
 export type ImportCounts = {
   linksImported: number;
   linksSkipped: number;
@@ -60,6 +68,8 @@ export type LinkItem = {
   folderId?: string | null;
   customIcon?: string | null;
   faviconUrl?: string | null;
+  lastStatus?: string | null;
+  lastCheckedAt?: string | null;
 };
 
 export type ClicksPoint = {
