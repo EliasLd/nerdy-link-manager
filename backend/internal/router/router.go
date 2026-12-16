@@ -16,6 +16,7 @@ func New(
 	statsHandler *handlers.StatsHandler,
 	wallpaperHandler *handlers.WallpaperHandler,
 	bookmarksHandler *handlers.BookmarksHandler,
+	healthHandler *handlers.HealthHandler,
 	authMiddleware func(http.Handler) http.Handler,
 ) http.Handler {
 	mux := http.NewServeMux()
@@ -42,6 +43,16 @@ func New(
 
 	// link detail routes: /links/{id}
 	mux.Handle("/api/links/", authMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// POST /links/check
+		if r.URL.Path == "/api/links/check" {
+			if r.Method == http.MethodPost {
+				healthHandler.CheckLinks(w, r)
+			} else {
+				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			}
+			return
+		}
+
 		// POST /links/import
 		if r.URL.Path == "/api/links/import" {
 			if r.Method == http.MethodPost {

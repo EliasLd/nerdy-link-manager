@@ -20,6 +20,7 @@
     import { settings } from '$lib/settings.svelte';
     import { idFromPayload } from '$lib/dnd.svelte';
     import { toasts } from '$lib/toasts.svelte';
+    import { isLinkDead } from '$lib/link-status';
     import { reorder } from './reorder.svelte';
     import SectionsLayout from './SectionsLayout.svelte';
     import UnfoldedGrid from './UnfoldedGrid.svelte';
@@ -55,13 +56,43 @@
 	let showDeleteFolderModal = $state(false);
 	let folderActionTarget = $state<FolderItem | null>(null);
 
+	// ---- health ----
+	let deadOnly = $state(false);
+	let checking = $state(false);
+
+	// deadCount counts the current view's links (all links on the main
+	// dashboard, the folder's links inside a folder view); the narrowed
+	// grid source itself is `viewLinks` in the layout sources below
+	let deadCount = $derived(links.filter((l) => isLinkDead(l.lastStatus)).length);
+
+	$effect(() => {
+		// Nothing left to look at: drop the dead-only view instead of showing
+		// an empty grid
+		if (deadOnly && deadCount === 0) deadOnly = false;
+	});
+
+	async function checkAllLinks() {
+		checking = true;
+		try {
+			const counts = await api.checkLinks();
+
+			const dead = counts.dead > 0 ? ` (${counts.dead} dead)` : '';
+			toasts.ok(`checked ${counts.checked} links${dead}`);
+			await loadAll(selectedFolder?.id ?? null);
+		} catch (e) {
+			apiError(e, 'Failed to check links');
+		} finally {
+			checking = false;
+		}
+	}
+
 	// ---- reorder wiring ----
 	// The reorder store previews orders over this page's data; the page owns
 	// the api calls that commit a previewed order
 	reorder.setSources({
 		loose: () => looseLinks,
 		byFolder: (id) => linksByFolder.get(id) ?? [],
-		all: () => allLinks,
+		all: () => viewLinks,
 		folders: () => folders
 	});
 
@@ -89,10 +120,12 @@
 		}
 	});
 
-	// Layout sources for the main dashboard view (allLinks is always the full list)
-	let looseLinks = $derived(allLinks.filter((l) => !l.folderId));
+	// Layout sources for the main dashboard view (allLinks is always the full
+	// list; viewLinks narrows it when the dead-only filter is active)
+	let viewLinks = $derived(deadOnly ? allLinks.filter((l) => isLinkDead(l.lastStatus)) : allLinks);
+	let looseLinks = $derived(viewLinks.filter((l) => !l.folderId));
 	let linksByFolder = $derived(
-		new Map(folders.map((f) => [f.id, allLinks.filter((l) => l.folderId === f.id)]))
+		new Map(folders.map((f) => [f.id, viewLinks.filter((l) => l.folderId === f.id)]))
 	);
 	let idToLink = $derived(new Map(allLinks.map((l) => [l.id, l])));
 
@@ -513,6 +546,29 @@
             />
         </div>
     {/if}
+
+	{#if links.length > 0}
+		<div class="mb-5 flex items-center justify-center gap-2">
+			<button
+				class="btn-ghost text-xs px-3 py-1.5 disabled:opacity-50"
+				onclick={checkAllLinks}
+				disabled={checking}
+				title="Check every link and mark the dead ones"
+			>
+				{checking ? 'checking…' : 'check now'}
+			</button>
+
+			{#if deadCount > 0}
+				<button
+					class={`transition text-xs px-3 py-1.5 rounded-lg border font-mono ${deadOnly ? 'border-rose-400/60 bg-rose-500/15 text-rose-200' : 'border-white/25 text-gray-400 hover:text-gray-200 hover:border-white/50'}`}
+					onclick={() => (deadOnly = !deadOnly)}
+					aria-pressed={deadOnly}
+				>
+					{deadCount} dead
+				</button>
+			{/if}
+		</div>
+	{/if}
 
 	{#snippet linkCard(link: LinkItem)}
 		<LinkCompactCard

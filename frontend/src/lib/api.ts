@@ -14,7 +14,8 @@ import type {
   FolderItem,
   CreateFolderPayload,
   UpdateFolderPayload,
-  ImportCounts
+  ImportCounts,
+  CheckCounts
 } from '$lib/types';
 
 const API_BASE = env.PUBLIC_API_URL;
@@ -35,7 +36,9 @@ function mapLinkFromBackend(item: BackendLinkItem): LinkItem {
     lastClickAt: item.clicks_last_at ?? null,
     folderId: item.folder_id != null ? String(item.folder_id) : null,
     customIcon: item.custom_icon ?? null,
-    faviconUrl: item.favicon_url ?? null
+    faviconUrl: item.favicon_url ?? null,
+    lastStatus: item.last_status ?? null,
+    lastCheckedAt: item.last_checked_at ?? null
   };
 }
 
@@ -285,7 +288,9 @@ export const api = {
   // Bookmark exports bypass request(): the response is a file download, so
   // the bytes are turned into a blob and handed straight to the browser
   exportBookmarksHTML: () => downloadExport('/api/export/bookmarks.html', 'bookmarks'),
-  exportBookmarksJSON: () => downloadExport('/api/export/bookmarks.json', 'nlm-archive')
+  exportBookmarksJSON: () => downloadExport('/api/export/bookmarks.json', 'nlm-archive'),
+
+  checkLinks: () => request<CheckCounts>('/api/links/check', { method: 'POST' })
 };
 
 // Triggers a browser download for an authenticated GET export, with today's

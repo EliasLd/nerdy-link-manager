@@ -2,6 +2,8 @@
 	import { createEventDispatcher } from 'svelte';
 	import Modal from './Modal.svelte';
 	import type { LinkItem } from '$lib/types';
+	import { isLinkAlive } from '$lib/link-status';
+	import { timeAgo } from '$lib/time';
 
 	let { link }: { link: LinkItem } = $props();
 
@@ -27,8 +29,16 @@
 		<button class="btn-ghost !px-2 !py-1" onclick={close}>✕</button>
 	</div>
 
-	<div class="flex items-center justify-between text-xs font-mono text-gray-400 mt-4">
+	<div class="flex items-center justify-between gap-2 text-xs font-mono text-gray-400 mt-4">
 		<span>clicks: <span class="text-white">{link.clicks ?? 0}</span></span>
+		<span>
+			{#if link.lastStatus != null}
+				status: <span class={isLinkAlive(link.lastStatus) ? 'text-white' : 'text-rose-300'}>{link.lastStatus}</span>
+				· checked <span class="text-white">{link.lastCheckedAt ? timeAgo(link.lastCheckedAt) : 'just now'}</span>
+			{:else}
+				status: <span class="text-white">never checked</span>
+			{/if}
+		</span>
 	</div>
 
 	<div class="mt-5 flex items-center justify-end gap-2">
