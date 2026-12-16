@@ -45,15 +45,22 @@ func nullInt64Equals(n sql.NullInt64, v *int64) bool {
 }
 
 type Link struct {
-	ID          int64     `json:"id"`
-	Title       string    `json:"title"`
-	URL         string    `json:"url"`
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
+	URL   string `json:"url"`
+
 	Description *string   `json:"description,omitempty"`
 	FolderID    *int64    `json:"folder_id,omitempty"`
 	CustomIcon  *string   `json:"custom_icon,omitempty"`
 	FaviconURL  *string   `json:"favicon_url,omitempty"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
+
+	// Health checker state, nil until the link was checked for the first
+	// time (last_status holds the HTTP code or a failure name like
+	// "timeout", "dns", "blocked")
+	LastStatus    *string    `json:"last_status,omitempty"`
+	LastCheckedAt *time.Time `json:"last_checked_at,omitempty"`
 }
 
 type LinkWithStats struct {
@@ -113,7 +120,7 @@ func (r *sqliteLinkRepository) Create(ctx context.Context, userID int64, title, 
 
 func (r *sqliteLinkRepository) FindByID(ctx context.Context, userID int64, id int64) (*Link, error) {
 	query := `
-		SELECT id, title, url, description, folder_id, custom_icon, favicon_url, created_at, updated_at
+		SELECT id, title, url, description, folder_id, custom_icon, favicon_url, created_at, updated_at, last_status, last_checked_at
 		FROM links
 		WHERE id = ? AND user_id = ?
 	`
@@ -124,8 +131,10 @@ func (r *sqliteLinkRepository) FindByID(ctx context.Context, userID int64, id in
 	var folderID sql.NullInt64
 	var customIcon sql.NullString
 	var faviconURL sql.NullString
+	var lastStatus sql.NullString
+	var lastCheckedAt sql.NullTime
 
-	err := row.Scan(&link.ID, &link.Title, &link.URL, &description, &folderID, &customIcon, &faviconURL, &link.CreatedAt, &link.UpdatedAt)
+	err := row.Scan(&link.ID, &link.Title, &link.URL, &description, &folderID, &customIcon, &faviconURL, &link.CreatedAt, &link.UpdatedAt, &lastStatus, &lastCheckedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -142,6 +151,12 @@ func (r *sqliteLinkRepository) FindByID(ctx context.Context, userID int64, id in
 	if faviconURL.Valid {
 		link.FaviconURL = &faviconURL.String
 	}
+	if lastStatus.Valid {
+		link.LastStatus = &lastStatus.String
+	}
+	if lastCheckedAt.Valid {
+		link.LastCheckedAt = &lastCheckedAt.Time
+	}
 
 	return &link, nil
 }
@@ -149,7 +164,7 @@ func (r *sqliteLinkRepository) FindByID(ctx context.Context, userID int64, id in
 // Retrieves all links, sorted by creation date DESC
 func (r *sqliteLinkRepository) FindAll(ctx context.Context, userID int64, folderID *int64) ([]Link, error) {
 	query := `
-		SELECT id, title, url, description, folder_id, custom_icon, favicon_url, created_at, updated_at
+		SELECT id, title, url, description, folder_id, custom_icon, favicon_url, created_at, updated_at, last_status, last_checked_at
 		FROM links
 		WHERE user_id = ?
 	`
@@ -176,8 +191,10 @@ func (r *sqliteLinkRepository) FindAll(ctx context.Context, userID int64, folder
 		var folderIDNull sql.NullInt64
 		var customIcon sql.NullString
 		var faviconURL sql.NullString
+		var lastStatus sql.NullString
+		var lastCheckedAt sql.NullTime
 
-		err := rows.Scan(&link.ID, &link.Title, &link.URL, &description, &folderIDNull, &customIcon, &faviconURL, &link.CreatedAt, &link.UpdatedAt)
+		err := rows.Scan(&link.ID, &link.Title, &link.URL, &description, &folderIDNull, &customIcon, &faviconURL, &link.CreatedAt, &link.UpdatedAt, &lastStatus, &lastCheckedAt)
 		if err != nil {
 			return nil, err
 		}
@@ -193,6 +210,12 @@ func (r *sqliteLinkRepository) FindAll(ctx context.Context, userID int64, folder
 		}
 		if faviconURL.Valid {
 			link.FaviconURL = &faviconURL.String
+		}
+		if lastStatus.Valid {
+			link.LastStatus = &lastStatus.String
+		}
+		if lastCheckedAt.Valid {
+			link.LastCheckedAt = &lastCheckedAt.Time
 		}
 
 		links = append(links, link)
@@ -302,6 +325,7 @@ func (r *sqliteLinkRepository) GetLinkStats(ctx context.Context, userID int64, l
 	query := `
 		SELECT
 			l.id, l.title, l.url, l.description, l.folder_id, l.custom_icon, l.favicon_url, l.created_at, l.updated_at,
+			l.last_status, l.last_checked_at,
 			COUNT(lc.id) as click_count,
 			MAX(lc.clicked_at) as clicks_last_at
 		FROM links l
@@ -318,6 +342,8 @@ func (r *sqliteLinkRepository) GetLinkStats(ctx context.Context, userID int64, l
 	var customIcon sql.NullString
 	var faviconURL sql.NullString
 	var lastClickedAt sql.NullString
+	var lastStatus sql.NullString
+	var lastCheckedAt sql.NullTime
 
 	err := row.Scan(
 		&linkStats.ID,
@@ -329,6 +355,8 @@ func (r *sqliteLinkRepository) GetLinkStats(ctx context.Context, userID int64, l
 		&faviconURL,
 		&linkStats.CreatedAt,
 		&linkStats.UpdatedAt,
+		&lastStatus,
+		&lastCheckedAt,
 		&linkStats.ClickCount,
 		&lastClickedAt,
 	)
@@ -348,6 +376,12 @@ func (r *sqliteLinkRepository) GetLinkStats(ctx context.Context, userID int64, l
 	if faviconURL.Valid {
 		linkStats.FaviconURL = &faviconURL.String
 	}
+	if lastStatus.Valid {
+		linkStats.LastStatus = &lastStatus.String
+	}
+	if lastCheckedAt.Valid {
+		linkStats.LastCheckedAt = &lastCheckedAt.Time
+	}
 	linkStats.LastClickedAt = parseClickTimestamp(lastClickedAt)
 
 	return &linkStats, nil
@@ -358,6 +392,7 @@ func (r *sqliteLinkRepository) GetAllLinksWithStats(ctx context.Context, userID 
 	query := `
 		SELECT
 			l.id, l.title, l.url, l.description, l.folder_id, l.custom_icon, l.favicon_url, l.created_at, l.updated_at,
+			l.last_status, l.last_checked_at,
 			COUNT(lc.id) as click_count,
 			MAX(lc.clicked_at) as clicks_last_at
 		FROM links l
@@ -391,6 +426,8 @@ func (r *sqliteLinkRepository) GetAllLinksWithStats(ctx context.Context, userID 
 		var customIcon sql.NullString
 		var faviconURL sql.NullString
 		var lastClickedAt sql.NullString
+		var lastStatus sql.NullString
+		var lastCheckedAt sql.NullTime
 
 		err := rows.Scan(
 			&linkStats.ID,
@@ -402,6 +439,8 @@ func (r *sqliteLinkRepository) GetAllLinksWithStats(ctx context.Context, userID 
 			&faviconURL,
 			&linkStats.CreatedAt,
 			&linkStats.UpdatedAt,
+			&lastStatus,
+			&lastCheckedAt,
 			&linkStats.ClickCount,
 			&lastClickedAt,
 		)
@@ -420,6 +459,12 @@ func (r *sqliteLinkRepository) GetAllLinksWithStats(ctx context.Context, userID 
 		}
 		if faviconURL.Valid {
 			linkStats.FaviconURL = &faviconURL.String
+		}
+		if lastStatus.Valid {
+			linkStats.LastStatus = &lastStatus.String
+		}
+		if lastCheckedAt.Valid {
+			linkStats.LastCheckedAt = &lastCheckedAt.Time
 		}
 		linkStats.LastClickedAt = parseClickTimestamp(lastClickedAt)
 
@@ -473,4 +518,3 @@ func (r *sqliteLinkRepository) Reorder(ctx context.Context, userID int64, folder
 
 	return tx.Commit()
 }
-
