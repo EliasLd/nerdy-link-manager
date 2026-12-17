@@ -17,6 +17,7 @@ func New(
 	wallpaperHandler *handlers.WallpaperHandler,
 	bookmarksHandler *handlers.BookmarksHandler,
 	healthHandler *handlers.HealthHandler,
+	settingsHandler *handlers.SettingsHandler,
 	authMiddleware func(http.Handler) http.Handler,
 ) http.Handler {
 	mux := http.NewServeMux()
@@ -159,6 +160,25 @@ func New(
 		default:
 			http.Error(w, "not found", http.StatusNotFound)
 		}
+	})))
+
+	// settings routes (protected): read all, save one key at a time
+	mux.Handle("/api/settings", authMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			settingsHandler.GetAll(w, r)
+		} else {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		}
+	})))
+
+	mux.Handle("/api/settings/", authMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPut {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+
+		key := strings.TrimPrefix(r.URL.Path, "/api/settings/")
+		settingsHandler.Set(w, r, key)
 	})))
 
 	if os.Getenv("ENABLE_DEPLOYMENT_ENDPOINT") == "true" {

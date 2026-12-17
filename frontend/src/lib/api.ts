@@ -290,7 +290,15 @@ export const api = {
   exportBookmarksHTML: () => downloadExport('/api/export/bookmarks.html', 'bookmarks'),
   exportBookmarksJSON: () => downloadExport('/api/export/bookmarks.json', 'nlm-archive'),
 
-  checkLinks: () => request<CheckCounts>('/api/links/check', { method: 'POST' })
+  checkLinks: () => request<CheckCounts>('/api/links/check', { method: 'POST' }),
+
+  getSettings: () => request<Record<string, string>>('/api/settings'),
+
+  saveSetting: (key: string, value: object) =>
+    request<{ status: string }>(`/api/settings/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify(value)
+    })
 };
 
 // Triggers a browser download for an authenticated GET export, with today's
