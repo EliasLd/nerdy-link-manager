@@ -20,7 +20,7 @@ export const ACTION_LABELS: Record<HotkeyAction, string> = {
 	addMenu: 'Open the add menu'
 };
 
-const ACTIONS = Object.keys(DEFAULT_BINDINGS) as HotkeyAction[];
+export const ACTIONS = Object.keys(DEFAULT_BINDINGS) as HotkeyAction[];
 
 export function isEditableTarget(target: EventTarget | null): boolean {
 	const el = target as HTMLElement | null;

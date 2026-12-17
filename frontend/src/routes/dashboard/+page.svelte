@@ -21,7 +21,7 @@
     import { idFromPayload } from '$lib/dnd.svelte';
     import { toasts } from '$lib/toasts.svelte';
     import { isLinkDead } from '$lib/link-status';
-    import { isEditableTarget, onHotkey } from '$lib/hotkeys.svelte';
+    import { isEditableTarget, hotkeys, onHotkey } from '$lib/hotkeys.svelte';
     import { reorder } from './reorder.svelte';
     import SectionsLayout from './SectionsLayout.svelte';
     import UnfoldedGrid from './UnfoldedGrid.svelte';
@@ -141,6 +141,12 @@
                 await goto('/auth');
                 return;
             }
+            // Shortcuts sync with the account; a failed load just keeps
+            // the registry defaults
+            api.getSettings()
+                .then((stored) => hotkeys.load(stored))
+                .catch(() => {});
+
             await loadAll();
 
             const onKeydown = (e: KeyboardEvent) => {

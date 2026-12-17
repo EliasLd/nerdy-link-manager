@@ -12,6 +12,17 @@
 	import { wallpaper } from '$lib/wallpaper.svelte';
 	import { toasts } from '$lib/toasts.svelte';
 	import { api } from '$lib/api';
+	import {
+		ACTION_LABELS,
+		ACTIONS,
+		DEFAULT_BINDINGS,
+		comboFromEvent,
+		formatCombo,
+		hotkeys,
+		isEditableTarget,
+		isModifierOnly,
+		type HotkeyAction
+	} from '$lib/hotkeys.svelte';
 
 	// description shown under the segmented control for the selected option
 	const LAYOUT_OPTIONS: Array<{ value: LayoutSetting; label: string; description: string }> = [
@@ -161,6 +172,66 @@
 		settings.setWallpaperDim(Number((event.currentTarget as HTMLInputElement).value));
 	}
 
+	// ---- shortcuts ----
+	// While a row is armed every non-editable keypress is captured as the
+	// new combo; a combo already owned by another action is refused, Escape
+	// or Tab backs out. Capture-phase listener so it eats the Escape that
+	// would otherwise close this dialog.
+	let capturing = $state<HotkeyAction | null>(null);
+
+	$effect(() => {
+		if (!capturing) return;
+
+		const onCapture = (e: KeyboardEvent) => {
+			if (!capturing || isEditableTarget(e.target)) return;
+
+			e.preventDefault();
+			e.stopPropagation();
+
+			if (isModifierOnly(e)) return;
+			if (e.key === 'Escape' || e.key === 'Tab') {
+				capturing = null;
+				return;
+			}
+
+			const action = capturing;
+			const combo = comboFromEvent(e);
+			const owner = hotkeys.ownerOf(combo);
+			if (owner && owner !== action) {
+				toasts.error(`"${formatCombo(combo)}" is already used by "${ACTION_LABELS[owner]}"`);
+				return;
+			}
+
+			capturing = null;
+			applyBinding(action, combo);
+		};
+
+		document.addEventListener('keydown', onCapture, true);
+		return () => document.removeEventListener('keydown', onCapture, true);
+	});
+
+	async function applyBinding(action: HotkeyAction, combo: string) {
+		const previous = hotkeys.combo(action);
+		hotkeys.setBinding(action, combo);
+
+		try {
+			await api.saveSetting('shortcuts', { ...hotkeys.bindings });
+			toasts.ok('shortcut saved');
+		} catch {
+			hotkeys.setBinding(action, previous);
+			toasts.error('failed to save shortcuts');
+		}
+	}
+
+	function resetBinding(action: HotkeyAction) {
+		if (capturing === action) capturing = null;
+		applyBinding(action, DEFAULT_BINDINGS[action]);
+	}
+
+	function toggleCapture(action: HotkeyAction) {
+		capturing = capturing === action ? null : action;
+	}
+
 	function close() { dispatch('close'); }
 </script>
 
@@ -307,6 +378,37 @@
 			disabled={!wallpaper.objectUrl}
 			class="w-full accent-white disabled:opacity-50"
 		/>
+	</div>
+
+	<p class="text-xs uppercase tracking-widest text-gray-500 mt-5 mb-2">Shortcuts</p>
+	<p class="text-xs text-gray-500 mb-2">Click a binding, then press the new key combo. Escape backs out. Saved on your account.</p>
+	<div class="space-y-1">
+		{#each ACTIONS as action (action)}
+			<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-white/15 bg-input">
+				<span class="text-sm text-gray-300">{ACTION_LABELS[action]}</span>
+				<div class="flex items-center gap-1.5">
+					<button
+						type="button"
+						class={`font-mono text-xs px-2.5 py-1 rounded-md transition ${capturing === action ? 'bg-white/15 text-white border border-white/60' : 'text-gray-300 border border-white/25 hover:border-white/50'}`}
+						onclick={() => toggleCapture(action)}
+						title="Record a new combo"
+					>
+						{capturing === action ? 'press a key…' : formatCombo(hotkeys.combo(action))}
+					</button>
+					{#if !hotkeys.isDefault(action)}
+						<button
+							type="button"
+							class="text-gray-500 hover:text-gray-200 text-sm px-1"
+							onclick={() => resetBinding(action)}
+							title="Reset to default"
+							aria-label={`Reset ${ACTION_LABELS[action]} to its default combo`}
+						>
+							↺
+						</button>
+					{/if}
+				</div>
+			</div>
+		{/each}
 	</div>
 
 	<p class="text-xs uppercase tracking-widest text-gray-500 mt-5 mb-2">Data</p>
