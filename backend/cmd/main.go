@@ -65,6 +65,10 @@ func main() {
 	healthService := services.NewHealthService(healthRepo)
 	healthHandler := handlers.NewHealthHandler(healthService)
 
+	settingsRepo := repositories.NewSettingsRepository(database.DB)
+	settingsService := services.NewSettingsService(settingsRepo)
+	settingsHandler := handlers.NewSettingsHandler(settingsService)
+
 	if cfg.HealthCheckInterval > 0 {
 		go healthService.RunSweeps(context.Background(), cfg.HealthCheckInterval)
 		log.Println("[INFO] Link health sweeps enabled, interval", cfg.HealthCheckInterval)
@@ -86,7 +90,7 @@ func main() {
 
 	authMiddleware := middleware.AuthMiddleware(*jwtManager)
 
-	r := router.New(authHandler, linkHandler, folderHandler, statsHandler, wallpaperHandler, bookmarksHandler, healthHandler, authMiddleware)
+	r := router.New(authHandler, linkHandler, folderHandler, statsHandler, wallpaperHandler, bookmarksHandler, healthHandler, settingsHandler, authMiddleware)
 
 	log.Println("[INFO] Starting server on port", cfg.Port)
 	log.Fatal(http.ListenAndServe(":"+cfg.Port, r))
