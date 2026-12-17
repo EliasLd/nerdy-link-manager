@@ -21,6 +21,7 @@
     import { idFromPayload } from '$lib/dnd.svelte';
     import { toasts } from '$lib/toasts.svelte';
     import { isLinkDead } from '$lib/link-status';
+    import { isEditableTarget, onHotkey } from '$lib/hotkeys.svelte';
     import { reorder } from './reorder.svelte';
     import SectionsLayout from './SectionsLayout.svelte';
     import UnfoldedGrid from './UnfoldedGrid.svelte';
@@ -143,59 +144,38 @@
             await loadAll();
 
             const onKeydown = (e: KeyboardEvent) => {
-                // Don't trigger shortcuts when typing in an input/textarea/contenteditable
+                // Menu-local confirm keys only: the other keyboard shortcuts
+                // (open this menu, search focus) live in the hotkey registry
                 if (isEditableTarget(e.target)) return;
+                if (!showAddMenu) return;
 
-                // If another modal/dialog is open, ignore shortcuts (optional but safer)
-                if (
-                    showCreateModal ||
-                    showFolderModal ||
-                    showEditModal ||
-                    showDetailsModal ||
-                    showDeleteModal ||
-                    showAddToFolder ||
-                    showRenameFolderModal ||
-                    showDeleteFolderModal ||
-                    showChangePassword ||
-                    showSettings
-                ) {
-                    return;
-                }
+                const k = e.key.toLowerCase();
 
-                // If AddMenu is open: handle L/F/Escape
-                if (showAddMenu) {
-                    const k = e.key.toLowerCase();
-
-                    if (k === 'escape') {
-                        e.preventDefault();
-                        showAddMenu = false;
-                        return;
-                    }
-                    if (k === 'l') {
-                        e.preventDefault();
-                        showAddMenu = false;
-                        showCreateModal = true;
-                        return;
-                    }
-                    if (k === 'f') {
-                        e.preventDefault();
-                        showAddMenu = false;
-                        showFolderModal = true;
-                        return;
-                    }
-                    return;
-                }
-
-                // Open AddMenu with "a"
-                if (e.key.toLowerCase() === 'a') {
+                if (k === 'escape') {
                     e.preventDefault();
-                    showAddMenu = true;
+                    showAddMenu = false;
+                    return;
+                }
+                if (k === 'l') {
+                    e.preventDefault();
+                    showAddMenu = false;
+                    showCreateModal = true;
+                    return;
+                }
+                if (k === 'f') {
+                    e.preventDefault();
+                    showAddMenu = false;
+                    showFolderModal = true;
+                    return;
                 }
             };
+
+            const stopHotkey = onHotkey('addMenu', () => openAddMenu());
 
             document.addEventListener('keydown', onKeydown);
             document.addEventListener('dragend', reorder.clearAllDnd);
             cleanup = () => {
+                stopHotkey();
                 document.removeEventListener('keydown', onKeydown);
                 document.removeEventListener('dragend', reorder.clearAllDnd);
             };
@@ -236,16 +216,6 @@
 	function openAddMenu() { showAddMenu = true; }
 	function openCreate() { showCreateModal = true; }
 	function openFolderCreate() { showFolderModal = true; }
-
-    function isEditableTarget(target: EventTarget | null) {
-        const el = target as HTMLElement | null;
-        return !!(
-            el &&
-            (el.tagName === 'INPUT' ||
-                el.tagName === 'TEXTAREA' ||
-                (el as HTMLElement).isContentEditable)
-        );
-    }
 
 	function openDetails(link: LinkItem) {
 		selectedLink = link;

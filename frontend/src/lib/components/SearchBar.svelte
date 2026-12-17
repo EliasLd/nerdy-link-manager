@@ -2,6 +2,7 @@
 	import { createEventDispatcher, onMount } from 'svelte';
 	import type { LinkItem, FolderItem } from '$lib/types';
 	import { getFaviconCandidates } from '$lib/favicon';
+	import { onHotkey } from '$lib/hotkeys.svelte';
 
 	type MatchSegment = { text: string; match: boolean };
 
@@ -28,20 +29,11 @@
 	});
 
 	onMount(() => {
+		// The global combo lives in the hotkey registry; only the local
+		// close-on-escape stays here
+		const stopHotkey = onHotkey('search', openSearch);
+
 		const onKeydown = (e: KeyboardEvent) => {
-			const target = e.target as HTMLElement | null;
-
-			const isEditable =
-				target &&
-				(target.tagName === 'INPUT' ||
-					target.tagName === 'TEXTAREA' ||
-					target.isContentEditable);
-
-			if (e.key === '/' && !isEditable) {
-				e.preventDefault();
-				openSearch();
-			}
-
 			if (e.key === 'Escape' && open) {
 				e.preventDefault();
 				closeSearch();
@@ -51,6 +43,7 @@
 		document.addEventListener('keydown', onKeydown);
 
 		return () => {
+			stopHotkey();
 			document.removeEventListener('keydown', onKeydown);
 		};
 	});
