@@ -3,7 +3,7 @@
 // their own keydown logic, and the settings dialog remaps bindings at
 // runtime by writing the store.
 
-export type HotkeyAction = 'search' | 'addMenu';
+export type HotkeyAction = 'search' | 'addMenu' | 'settings';
 
 // Canonical combo string: lowercase modifiers in fixed order
 // (ctrl+alt+shift+meta) joined with '+', then the key: a single character
@@ -12,12 +12,14 @@ export type Combo = string;
 
 export const DEFAULT_BINDINGS: Record<HotkeyAction, Combo> = {
 	search: '/',
-	addMenu: 'a'
+	addMenu: 'a',
+	settings: 's'
 };
 
 export const ACTION_LABELS: Record<HotkeyAction, string> = {
 	search: 'Focus the search bar',
-	addMenu: 'Open the add menu'
+	addMenu: 'Open the add menu',
+	settings: 'Open the settings'
 };
 
 export const ACTIONS = Object.keys(DEFAULT_BINDINGS) as HotkeyAction[];

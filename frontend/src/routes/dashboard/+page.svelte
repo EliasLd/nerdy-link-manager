@@ -176,12 +176,14 @@
                 }
             };
 
-            const stopHotkey = onHotkey('addMenu', () => openAddMenu());
+            const stopAddHotkey = onHotkey('addMenu', () => openAddMenu());
+            const stopSettingsHotkey = onHotkey('settings', () => (showSettings = true));
 
             document.addEventListener('keydown', onKeydown);
             document.addEventListener('dragend', reorder.clearAllDnd);
             cleanup = () => {
-                stopHotkey();
+                stopAddHotkey();
+                stopSettingsHotkey();
                 document.removeEventListener('keydown', onKeydown);
                 document.removeEventListener('dragend', reorder.clearAllDnd);
             };
