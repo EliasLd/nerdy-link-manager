@@ -9,7 +9,7 @@
 		danger = false
 	}: {
 		children: Snippet;
-		size?: 'sm' | 'md' | 'lg';
+		size?: 'sm' | 'md' | 'lg' | 'xl';
 		padding?: 5 | 6;
 		danger?: boolean;
 	} = $props();
@@ -18,10 +18,11 @@
 
 	// Whole class names in plain strings so Tailwind sees them; building
 	// them dynamically would be invisible to the class scanner
-	const SIZE_CLASSES: Record<'sm' | 'md' | 'lg', string> = {
+	const SIZE_CLASSES: Record<'sm' | 'md' | 'lg' | 'xl', string> = {
 		sm: 'max-w-sm',
 		md: 'max-w-md',
-		lg: 'max-w-lg'
+		lg: 'max-w-lg',
+		xl: 'max-w-2xl'
 	};
 	const PADDING_CLASSES: Record<5 | 6, string> = { 5: 'p-5', 6: 'p-6' };
 
