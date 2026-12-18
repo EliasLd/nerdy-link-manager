@@ -177,7 +177,7 @@
             };
 
             const stopAddHotkey = onHotkey('addMenu', () => openAddMenu());
-            const stopSettingsHotkey = onHotkey('settings', () => (showSettings = true));
+            const stopSettingsHotkey = onHotkey('settings', () => (showSettings = !showSettings));
 
             document.addEventListener('keydown', onKeydown);
             document.addEventListener('dragend', reorder.clearAllDnd);

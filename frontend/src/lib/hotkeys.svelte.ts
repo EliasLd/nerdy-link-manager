@@ -144,15 +144,22 @@ function install() {
 }
 
 function dispatchHotkey(e: KeyboardEvent) {
-	// Shortcuts never fire while typing, nor over an open dialog: every
-	// dialog mounts its overlay with the data-open-dialog attribute
-	if (isEditableTarget(e.target) || document.querySelector('[data-open-dialog]')) return;
+	// Shortcuts never fire while typing
+	if (isEditableTarget(e.target)) return;
 	if (isModifierOnly(e)) return;
 
 	const combo = comboFromEvent(e);
 
+	// Over an open dialog every shortcut is muted, except the action the
+	// open dialog belongs to: that toggle key must still work. Dialogs
+	// opt in with data-open-dialog="<action>" on their overlay; unnamed
+	// dialogs (owner "") mute everything.
+	const gates = document.querySelectorAll('[data-open-dialog]');
+	const unmutedAction = gates.length === 1 ? gates[0].getAttribute('data-open-dialog') : null;
+
 	for (const [action, handler] of handlers) {
 		if (hotkeys.bindings[action] !== combo) continue;
+		if (gates.length > 0 && unmutedAction !== action) return;
 		e.preventDefault();
 		handler();
 		return;

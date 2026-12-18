@@ -247,7 +247,7 @@
 	function close() { dispatch('close'); }
 </script>
 
-<Modal size="xl" padding={6} on:close={close}>
+<Modal size="xl" padding={6} name="settings" on:close={close}>
 	<h2 class="text-xl font-bold text-white mb-1">Settings</h2>
 	<p class="text-sm text-gray-400 mb-4">[config] system://settings</p>
 

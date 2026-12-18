@@ -6,12 +6,16 @@
 		children,
 		size = 'md',
 		padding = 6,
-		danger = false
+		danger = false,
+		name = ''
 	}: {
 		children: Snippet;
 		size?: 'sm' | 'md' | 'lg' | 'xl';
 		padding?: 5 | 6;
 		danger?: boolean;
+		// Owning hotkey action id: the gate in $lib/hotkeys.svelte keeps
+		// that action's toggle key alive while this dialog is open
+		name?: string;
 	} = $props();
 
 	const dispatch = createEventDispatcher<{ close: void }>();
@@ -44,7 +48,7 @@
 	});
 </script>
 
-<div class="fixed inset-0 z-50 bg-black/55 backdrop-blur-[1px] flex overflow-y-auto overscroll-contain px-4 py-3" role="presentation" data-open-dialog onclick={onBackdropClick}>
+<div class="fixed inset-0 z-50 bg-black/55 backdrop-blur-[1px] flex overflow-y-auto overscroll-contain px-4 py-3" role="presentation" data-open-dialog={name} onclick={onBackdropClick}>
 	<div class={`m-auto w-full ${SIZE_CLASSES[size]} border ${danger ? 'border-red-500/30' : 'border-white/25'} bg-surface rounded-2xl ${PADDING_CLASSES[padding]}`}>
 		{@render children()}
 	</div>
