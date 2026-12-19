@@ -15,9 +15,14 @@ var (
 	ErrLinkNotFound   = errors.New("link not found")
 	ErrIconTooLarge   = errors.New("custom icon too large")
 	ErrInvalidReorder = errors.New("invalid reorder payload")
+	ErrInvalidBulk    = errors.New("invalid bulk payload")
 )
 
 const maxIconLen = 300_000
+
+// MaxBulkLinks caps one selection action; the dashboard cannot select
+// much more at once anyway.
+const MaxBulkLinks = 500
 
 type LinkService struct {
 	repo       repositories.LinkRepository
@@ -208,6 +213,33 @@ func validIDList(ids []int64) bool {
 		seen[id] = struct{}{}
 	}
 	return true
+}
+
+// BulkMove moves a batch of the user's links into a container (nil folder
+// sets them loose); unknown or foreign ids are skipped silently and the
+// honest count comes back.
+func (s *LinkService) BulkMove(ctx context.Context, userID int64, ids []int64, folderID *int64) (int64, error) {
+	if !validIDList(ids) || len(ids) > MaxBulkLinks {
+		return 0, ErrInvalidBulk
+	}
+
+	if folderID != nil {
+		if _, err := s.folderRepo.FindByID(ctx, userID, *folderID); err != nil {
+			return 0, ErrFolderNotFound
+		}
+	}
+
+	return s.repo.BulkMove(ctx, userID, ids, folderID)
+}
+
+// BulkDelete removes a batch of the user's links, same skip-and-count
+// semantics as BulkMove.
+func (s *LinkService) BulkDelete(ctx context.Context, userID int64, ids []int64) (int64, error) {
+	if !validIDList(ids) || len(ids) > MaxBulkLinks {
+		return 0, ErrInvalidBulk
+	}
+
+	return s.repo.BulkDelete(ctx, userID, ids)
 }
 
 func validateURL(rawURL string) error {

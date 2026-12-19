@@ -39,8 +39,14 @@ type UpdateLinkRequest struct {
 }
 
 type ReorderLinksRequest struct {
-	FolderID *int64  `json:"folder_id"`
+	FolderID *int64  `json:"folder_id,omitempty"`
 	LinkIDs  []int64 `json:"link_ids"`
+}
+
+type BulkLinksRequest struct {
+	Action   string  `json:"action"`
+	IDs      []int64 `json:"ids"`
+	FolderID *int64  `json:"folder_id,omitempty"`
 }
 
 type ErrorResponse struct {
@@ -280,6 +286,53 @@ func (h *LinkHandler) ReorderLinks(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// BulkLinks answers POST /api/links/bulk with one selection action:
+// {"action":"move","ids":[...],"folder_id":7} or {"action":"delete","ids":[...]}.
+func (h *LinkHandler) BulkLinks(w http.ResponseWriter, r *http.Request) {
+	userID, ok := middleware.GetUserID(r.Context())
+	if !ok {
+		respondJSON(w, http.StatusUnauthorized, ErrorResponse{Error: "unauthorized"})
+		return
+	}
+
+	var req BulkLinksRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid request body"})
+		return
+	}
+
+	switch req.Action {
+	case "move":
+		moved, err := h.service.BulkMove(r.Context(), userID, req.IDs, req.FolderID)
+		if err != nil {
+			respondBulkError(w, err)
+			return
+		}
+		respondJSON(w, http.StatusOK, map[string]int64{"moved": moved})
+	case "delete":
+		deleted, err := h.service.BulkDelete(r.Context(), userID, req.IDs)
+		if err != nil {
+			respondBulkError(w, err)
+			return
+		}
+		respondJSON(w, http.StatusOK, map[string]int64{"deleted": deleted})
+	default:
+		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "unknown bulk action"})
+	}
+}
+
+// respondBulkError maps the shared validation failures of both bulk ops.
+func respondBulkError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, services.ErrInvalidBulk):
+		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid bulk payload"})
+	case errors.Is(err, services.ErrFolderNotFound):
+		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "folder not found"})
+	default:
+		respondJSON(w, http.StatusInternalServerError, ErrorResponse{Error: "failed to apply bulk action"})
+	}
+}
+
 func extractIDFromPath(path, prefix string) (int64, error) {
 	idStr := strings.TrimPrefix(path, prefix)
 	if idStr == path {
@@ -313,4 +366,3 @@ func handleServiceError(w http.ResponseWriter, err error) {
 		respondJSON(w, http.StatusInternalServerError, ErrorResponse{Error: "internal server error"})
 	}
 }
-
