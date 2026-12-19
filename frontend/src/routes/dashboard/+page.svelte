@@ -12,13 +12,14 @@
 	import AddToFolderDialog from '$lib/components/AddToFolderDialog.svelte';
 	import FolderCard from '$lib/components/FolderCard.svelte';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
+	import SelectionBar from '$lib/components/SelectionBar.svelte';
 	import SearchBar from '$lib/components/SearchBar.svelte';
 	import ChangePasswordModal from '$lib/components/ChangePasswordModal.svelte';
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
 	import StatsDialog from '$lib/components/StatsDialog.svelte';
     import Clock from '$lib/components/Clock.svelte';
     import { settings } from '$lib/settings.svelte';
-    import { idFromPayload } from '$lib/dnd.svelte';
+    import { idFromPayload, dragState } from '$lib/dnd.svelte';
     import { toasts } from '$lib/toasts.svelte';
     import { isLinkDead } from '$lib/link-status';
     import { isEditableTarget, hotkeys, onHotkey } from '$lib/hotkeys.svelte';
@@ -132,6 +133,98 @@
 
 	let folderById = $derived(new Map(folders.map((f) => [f.id, f])));
 
+	// ---- selection ----
+	// Modifier clicks collect links; the anchor seeds shift-ranges over the
+	// rendered order of the clicked card's container. The view-defining
+	// states below invalidate the set whenever any of them changes.
+	let selected = $state<Set<string>>(new Set());
+	let anchor: string | null = null;
+	let selectionActive = $derived(selected.size > 0);
+
+	$effect(() => {
+		selectedFolder?.id;
+		deadOnly;
+		settings.layout;
+		selected = new Set();
+		anchor = null;
+	});
+
+	$effect(() => {
+		dragState.disabled = selectionActive;
+	});
+
+	function onCardSelect(link: LinkItem, shift: boolean) {		let order: string[];
+		if (settings.layout === 'unfolded') {
+			order = viewLinks.map((l) => l.id);
+		} else if (link.folderId) {
+			order = (linksByFolder.get(link.folderId) ?? []).map((l) => l.id);
+		} else {
+			order = looseLinks.map((l) => l.id);
+		}
+
+		// shift extends from the anchor through the clicked card (union
+		// with everything already selected); the anchor itself only moves
+		// on plain toggles
+		if (shift && anchor && order.includes(anchor)) {
+			const from = order.indexOf(anchor);
+			const to = order.indexOf(link.id);
+			const rangeIds = order.slice(Math.min(from, to), Math.max(from, to) + 1);
+			selected = new Set([...selected, ...rangeIds]);
+			return;
+		}
+
+		anchor = link.id;
+		const next = new Set(selected);
+		if (next.has(link.id)) next.delete(link.id);
+		else next.add(link.id);
+		selected = next;
+	}
+
+	// ---- bulk actions on the selection ----
+	let showBulkFolderDialog = $state(false);
+	let showBulkDelete = $state(false);
+
+	// "move out" only makes sense when the selection actually holds
+	// foldered links; already-loose ones would be skipped by the endpoint
+	let moveOutVisible = $derived([...selected].some((id) => idToLink.get(id)?.folderId));
+
+	function clearSelection() {
+		selected = new Set();
+		anchor = null;
+	}
+
+	async function bulkAssignFolder(folderId: string | null) {
+		const ids = [...selected];
+		if (ids.length === 0) return;
+
+		try {
+			const res = await api.bulkLinks('move', ids, folderId);
+			const moved = res.moved ?? ids.length;
+			toasts.ok(`moved ${moved} ${moved === 1 ? 'link' : 'links'}`);
+			showBulkFolderDialog = false;
+			clearSelection();
+			await loadAll(selectedFolder?.id ?? null);
+		} catch (e) {
+			apiError(e, 'Failed to move links');
+		}
+	}
+
+	async function bulkDeleteLinks() {
+		const ids = [...selected];
+		if (ids.length === 0) return;
+
+		try {
+			const res = await api.bulkLinks('delete', ids);
+			const deleted = res.deleted ?? ids.length;
+			toasts.ok(`deleted ${deleted} ${deleted === 1 ? 'link' : 'links'}`);
+			showBulkDelete = false;
+			clearSelection();
+			await loadAll(selectedFolder?.id ?? null);
+		} catch (e) {
+			apiError(e, 'Failed to delete links');
+		}
+	}
+
     onMount(() => {
         // Keep onMount callback sync so Svelte picks up the returned cleanup
         let cleanup: (() => void) | undefined;
@@ -153,26 +246,35 @@
                 // Menu-local confirm keys only: the other keyboard shortcuts
                 // (open this menu, search focus) live in the hotkey registry
                 if (isEditableTarget(e.target)) return;
-                if (!showAddMenu) return;
 
-                const k = e.key.toLowerCase();
+                if (showAddMenu) {
+                    const k = e.key.toLowerCase();
 
-                if (k === 'escape') {
-                    e.preventDefault();
-                    showAddMenu = false;
+                    if (k === 'escape') {
+                        e.preventDefault();
+                        showAddMenu = false;
+                        return;
+                    }
+                    if (k === 'l') {
+                        e.preventDefault();
+                        showAddMenu = false;
+                        showCreateModal = true;
+                        return;
+                    }
+                    if (k === 'f') {
+                        e.preventDefault();
+                        showAddMenu = false;
+                        showFolderModal = true;
+                        return;
+                    }
                     return;
                 }
-                if (k === 'l') {
-                    e.preventDefault();
-                    showAddMenu = false;
-                    showCreateModal = true;
-                    return;
-                }
-                if (k === 'f') {
-                    e.preventDefault();
-                    showAddMenu = false;
-                    showFolderModal = true;
-                    return;
+
+                // Escape clears a card selection; open dialogs keep their
+                // own close-on-escape and take priority
+                if (e.key === 'Escape' && selected.size > 0 && !document.querySelector('[data-open-dialog]')) {
+                    selected = new Set();
+                    anchor = null;
                 }
             };
 
@@ -551,6 +653,8 @@
 	{#snippet linkCard(link: LinkItem)}
 		<LinkCompactCard
 			{link}
+			selected={selected.has(link.id)}
+			on:select={(e) => onCardSelect(e.detail.link, e.detail.shift)}
 			on:open={(e) => openLink(e.detail)}
 			on:details={(e) => openDetails(e.detail)}
 			on:edit={(e) => openEdit(e.detail)}
@@ -652,6 +756,34 @@
 		folders={folders}
 		on:close={() => { showAddToFolder = false; selectedLink = null; }}
 		on:choose={(e) => assignFolder(e.detail.folderId)}
+	/>
+{/if}
+
+{#if selectionActive}
+	<SelectionBar
+		count={selected.size}
+		moveOutVisible={moveOutVisible}
+		on:move={() => (showBulkFolderDialog = true)}
+		on:moveOut={() => bulkAssignFolder(null)}
+		on:delete={() => (showBulkDelete = true)}
+		on:clear={clearSelection}
+	/>
+{/if}
+
+{#if showBulkFolderDialog}
+	<AddToFolderDialog
+		folders={folders}
+		on:close={() => (showBulkFolderDialog = false)}
+		on:choose={(e) => bulkAssignFolder(e.detail.folderId)}
+	/>
+{/if}
+
+{#if showBulkDelete}
+	<ConfirmDialog
+		title="Delete links"
+		message={`Delete ${selected.size} selected ${selected.size === 1 ? 'link' : 'links'}? This action cannot be undone.`}
+		on:close={() => (showBulkDelete = false)}
+		on:confirm={bulkDeleteLinks}
 	/>
 {/if}
 

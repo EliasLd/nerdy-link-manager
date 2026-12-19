@@ -83,6 +83,12 @@ type LinkRepository interface {
 	// Reorder assigns positions 0..n-1 following orderedIDs and moves every
 	// link into the destination container (folderID nil = loose links).
 	Reorder(ctx context.Context, userID int64, folderID *int64, orderedIDs []int64) error
+
+	// BulkMove and BulkDelete power the dashboard's selection actions:
+	// both skip unknown or foreign ids silently and return only how many
+	// rows they actually touched.
+	BulkMove(ctx context.Context, userID int64, ids []int64, folderID *int64) (int64, error)
+	BulkDelete(ctx context.Context, userID int64, ids []int64) (int64, error)
 }
 
 type sqliteLinkRepository struct {
@@ -517,4 +523,83 @@ func (r *sqliteLinkRepository) Reorder(ctx context.Context, userID int64, folder
 	}
 
 	return tx.Commit()
+}
+
+// BulkMove lands the whole batch on top of the destination container,
+// mirroring the single-link move: the block takes the range right below
+// the container's current lowest position (or 0..n-1 when the container is
+// empty), first id of the slice ends up topmost. Links already sitting in
+// the destination are skipped and not counted.
+func (r *sqliteLinkRepository) BulkMove(ctx context.Context, userID int64, ids []int64, folderID *int64) (int64, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+
+	var minPos sql.NullInt64
+	if folderID != nil {
+		q := `SELECT MIN(position) FROM links WHERE user_id = ? AND folder_id = ?`
+		if err := tx.QueryRowContext(ctx, q, userID, *folderID).Scan(&minPos); err != nil {
+			return 0, err
+		}
+	} else {
+		q := `SELECT MIN(position) FROM links WHERE user_id = ? AND folder_id IS NULL`
+		if err := tx.QueryRowContext(ctx, q, userID).Scan(&minPos); err != nil {
+			return 0, err
+		}
+	}
+
+	start := 0
+	if minPos.Valid {
+		start = int(minPos.Int64) - len(ids)
+	}
+
+	query := `
+		UPDATE links
+		SET folder_id = ?, position = ?, updated_at = CURRENT_TIMESTAMP
+		WHERE id = ? AND user_id = ? AND folder_id IS NOT ?
+	`
+
+	var moved int64
+	for i, linkID := range ids {
+		res, err := tx.ExecContext(ctx, query, folderID, start+i, linkID, userID, folderID)
+		if err != nil {
+			return 0, err
+		}
+		rows, err := res.RowsAffected()
+		if err != nil {
+			return 0, err
+		}
+		moved += rows
+	}
+
+	return moved, tx.Commit()
+}
+
+// BulkDelete removes all matching links in one transaction; clicks are
+// cleaned up by the link_clicks cascade.
+func (r *sqliteLinkRepository) BulkDelete(ctx context.Context, userID int64, ids []int64) (int64, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+
+	var deleted int64
+	for _, linkID := range ids {
+		res, err := tx.ExecContext(ctx,
+			`DELETE FROM links WHERE id = ? AND user_id = ?`, linkID, userID,
+		)
+		if err != nil {
+			return 0, err
+		}
+		rows, err := res.RowsAffected()
+		if err != nil {
+			return 0, err
+		}
+		deleted += rows
+	}
+
+	return deleted, tx.Commit()
 }

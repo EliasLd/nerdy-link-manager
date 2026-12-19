@@ -79,6 +79,11 @@
     }
 
     function onDragStart(e: DragEvent) {
+		// While a selection is active drag and drop is off altogether
+		if (dragState.disabled) {
+			e.preventDefault();
+			return;
+		}
         if (!e.dataTransfer) return;
         e.dataTransfer.setData('text/plain', `${DRAG_FOLDER_PREFIX}${folder.id}`);
         e.dataTransfer.effectAllowed = 'move';

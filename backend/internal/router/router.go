@@ -54,6 +54,16 @@ func New(
 			return
 		}
 
+		// POST /links/bulk
+		if r.URL.Path == "/api/links/bulk" {
+			if r.Method == http.MethodPost {
+				LinkHandler.BulkLinks(w, r)
+			} else {
+				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			}
+			return
+		}
+
 		// POST /links/import
 		if r.URL.Path == "/api/links/import" {
 			if r.Method == http.MethodPost {
