@@ -292,6 +292,16 @@ export const api = {
 
   checkLinks: () => request<CheckCounts>('/api/links/check', { method: 'POST' }),
 
+  bulkLinks: (action: 'move' | 'delete', ids: string[], folderId?: string | null) =>
+    request<{ moved?: number; deleted?: number }>('/api/links/bulk', {
+      method: 'POST',
+      body: JSON.stringify({
+        action,
+        ids: ids.map(Number),
+        folder_id: folderId === undefined ? undefined : folderId === null ? null : Number(folderId)
+      })
+    }),
+
   getSettings: () => request<Record<string, string>>('/api/settings'),
 
   saveSetting: (key: string, value: object) =>

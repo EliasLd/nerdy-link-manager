@@ -12,6 +12,7 @@
 	import AddToFolderDialog from '$lib/components/AddToFolderDialog.svelte';
 	import FolderCard from '$lib/components/FolderCard.svelte';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
+	import SelectionBar from '$lib/components/SelectionBar.svelte';
 	import SearchBar from '$lib/components/SearchBar.svelte';
 	import ChangePasswordModal from '$lib/components/ChangePasswordModal.svelte';
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
@@ -152,8 +153,7 @@
 		dragState.disabled = selectionActive;
 	});
 
-	function onCardSelect(link: LinkItem, shift: boolean) {
-		let order: string[];
+	function onCardSelect(link: LinkItem, shift: boolean) {		let order: string[];
 		if (settings.layout === 'unfolded') {
 			order = viewLinks.map((l) => l.id);
 		} else if (link.folderId) {
@@ -178,6 +178,45 @@
 		if (next.has(link.id)) next.delete(link.id);
 		else next.add(link.id);
 		selected = next;
+	}
+
+	// ---- bulk actions on the selection ----
+	let showBulkFolderDialog = $state(false);
+	let showBulkDelete = $state(false);
+
+	function clearSelection() {
+		selected = new Set();
+		anchor = null;
+	}
+
+	async function bulkAssignFolder(folderId: string | null) {
+		const ids = [...selected];
+		if (ids.length === 0) return;
+
+		try {
+			const res = await api.bulkLinks('move', ids, folderId);
+			toasts.ok(`moved ${res.moved ?? ids.length} links`);
+			showBulkFolderDialog = false;
+			clearSelection();
+			await loadAll(selectedFolder?.id ?? null);
+		} catch (e) {
+			apiError(e, 'Failed to move links');
+		}
+	}
+
+	async function bulkDeleteLinks() {
+		const ids = [...selected];
+		if (ids.length === 0) return;
+
+		try {
+			const res = await api.bulkLinks('delete', ids);
+			toasts.ok(`deleted ${res.deleted ?? ids.length} links`);
+			showBulkDelete = false;
+			clearSelection();
+			await loadAll(selectedFolder?.id ?? null);
+		} catch (e) {
+			apiError(e, 'Failed to delete links');
+		}
 	}
 
     onMount(() => {
@@ -711,6 +750,32 @@
 		folders={folders}
 		on:close={() => { showAddToFolder = false; selectedLink = null; }}
 		on:choose={(e) => assignFolder(e.detail.folderId)}
+	/>
+{/if}
+
+{#if selectionActive}
+	<SelectionBar
+		count={selected.size}
+		on:move={() => (showBulkFolderDialog = true)}
+		on:delete={() => (showBulkDelete = true)}
+		on:clear={clearSelection}
+	/>
+{/if}
+
+{#if showBulkFolderDialog}
+	<AddToFolderDialog
+		folders={folders}
+		on:close={() => (showBulkFolderDialog = false)}
+		on:choose={(e) => bulkAssignFolder(e.detail.folderId)}
+	/>
+{/if}
+
+{#if showBulkDelete}
+	<ConfirmDialog
+		title="Delete links"
+		message={`Delete ${selected.size} selected links? This action cannot be undone.`}
+		on:close={() => (showBulkDelete = false)}
+		on:confirm={bulkDeleteLinks}
 	/>
 {/if}
 
