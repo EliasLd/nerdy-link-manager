@@ -8,6 +8,9 @@ export type DragKind = 'link' | 'folder';
 class DragStore {
 	kind = $state<DragKind | null>(null);
 	id = $state<string | null>(null);
+	// Dashboard sets this while a card selection is active: drag and drop
+	// is then ignored entirely, and card drag starts cancel themselves.
+	disabled = $state(false);
 
 	start(kind: DragKind, id: string) {
 		this.kind = kind;

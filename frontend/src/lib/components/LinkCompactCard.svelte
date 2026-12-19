@@ -7,7 +7,7 @@
 	import { isLinkDead } from '$lib/link-status';
 	import { DRAG_LINK_PREFIX, dragState } from '$lib/dnd.svelte';
 
-	let { link }: { link: LinkItem } = $props();
+	let { link, selected = false }: { link: LinkItem; selected?: boolean } = $props();
 
     const dispatch = createEventDispatcher<{
         open: LinkItem;
@@ -16,6 +16,7 @@
         delete: LinkItem;
         addToFolder: LinkItem;
         removeFromFolder: LinkItem;
+        select: { link: LinkItem; shift: boolean };
         iconError: string;
         iconUpdated: void;
     }>();
@@ -141,7 +142,21 @@
 		return canvas.toDataURL('image/png', 0.92);
 	}
 
+	// Modifier clicks drive the selection; only plain clicks open
+	function onOpenClick(e: MouseEvent) {
+		if (e.shiftKey || e.ctrlKey || e.metaKey) {
+			dispatch('select', { link, shift: e.shiftKey });
+			return;
+		}
+		dispatch('open', link);
+	}
+
 	function onDragStart(e: DragEvent) {
+		// While a selection is active drag and drop is off altogether
+		if (dragState.disabled) {
+			e.preventDefault();
+			return;
+		}
 		if (!e.dataTransfer) return;
 		e.dataTransfer.setData('text/plain', `${DRAG_LINK_PREFIX}${link.id}`);
 		e.dataTransfer.effectAllowed = 'move';
@@ -204,10 +219,10 @@
 
 <div
 	role="group"
-	class="cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-all duration-300 ease-out overflow-visible
+	class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-all duration-300 ease-out overflow-visible
     shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_0_18px_rgba(255,255,255,0.06)]
     hover:shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_0_26px_rgba(255,255,255,0.16)]
-    border-white/20 hover:border-white/60"
+    ${selected ? 'border-white/80 bg-white/15' : 'border-white/20 hover:border-white/60'}`}
     bind:this={rootRef}
 	draggable="true"
 	ondragstart={onDragStart}
@@ -262,7 +277,7 @@
 		</div>
 	{/if}
 
-	<button class="w-full aspect-square grid place-items-center cursor-pointer" onclick={() => dispatch('open', link)}>
+	<button class="w-full aspect-square grid place-items-center cursor-pointer" onclick={onOpenClick}>
 		{#if faviconSrc}
 			<img
 				src={faviconSrc}
