@@ -195,7 +195,8 @@
 
 		try {
 			const res = await api.bulkLinks('move', ids, folderId);
-			toasts.ok(`moved ${res.moved ?? ids.length} links`);
+			const moved = res.moved ?? ids.length;
+			toasts.ok(`moved ${moved} ${moved === 1 ? 'link' : 'links'}`);
 			showBulkFolderDialog = false;
 			clearSelection();
 			await loadAll(selectedFolder?.id ?? null);
@@ -210,7 +211,8 @@
 
 		try {
 			const res = await api.bulkLinks('delete', ids);
-			toasts.ok(`deleted ${res.deleted ?? ids.length} links`);
+			const deleted = res.deleted ?? ids.length;
+			toasts.ok(`deleted ${deleted} ${deleted === 1 ? 'link' : 'links'}`);
 			showBulkDelete = false;
 			clearSelection();
 			await loadAll(selectedFolder?.id ?? null);
@@ -773,7 +775,7 @@
 {#if showBulkDelete}
 	<ConfirmDialog
 		title="Delete links"
-		message={`Delete ${selected.size} selected links? This action cannot be undone.`}
+		message={`Delete ${selected.size} selected ${selected.size === 1 ? 'link' : 'links'}? This action cannot be undone.`}
 		on:close={() => (showBulkDelete = false)}
 		on:confirm={bulkDeleteLinks}
 	/>

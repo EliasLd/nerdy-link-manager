@@ -543,6 +543,11 @@ func (r *sqliteLinkRepository) BulkMove(ctx context.Context, userID int64, ids [
 		if err := tx.QueryRowContext(ctx, q, userID, *folderID).Scan(&minPos); err != nil {
 			return 0, err
 		}
+	} else {
+		q := `SELECT MIN(position) FROM links WHERE user_id = ? AND folder_id IS NULL`
+		if err := tx.QueryRowContext(ctx, q, userID).Scan(&minPos); err != nil {
+			return 0, err
+		}
 	}
 
 	start := 0
