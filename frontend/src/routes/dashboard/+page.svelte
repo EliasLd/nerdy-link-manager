@@ -184,6 +184,10 @@
 	let showBulkFolderDialog = $state(false);
 	let showBulkDelete = $state(false);
 
+	// "move out" only makes sense when the selection actually holds
+	// foldered links; already-loose ones would be skipped by the endpoint
+	let moveOutVisible = $derived([...selected].some((id) => idToLink.get(id)?.folderId));
+
 	function clearSelection() {
 		selected = new Set();
 		anchor = null;
@@ -758,7 +762,9 @@
 {#if selectionActive}
 	<SelectionBar
 		count={selected.size}
+		moveOutVisible={moveOutVisible}
 		on:move={() => (showBulkFolderDialog = true)}
+		on:moveOut={() => bulkAssignFolder(null)}
 		on:delete={() => (showBulkDelete = true)}
 		on:clear={clearSelection}
 	/>

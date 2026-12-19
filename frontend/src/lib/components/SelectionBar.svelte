@@ -3,9 +3,9 @@
 
 	// Floating action bar for an active card selection; the dashboard owns
 	// the api calls, the bar only offers the actions.
-	const dispatch = createEventDispatcher<{ move: void; delete: void; clear: void }>();
+	const dispatch = createEventDispatcher<{ move: void; moveOut: void; delete: void; clear: void }>();
 
-	let { count } = $props();
+	let { count, moveOutVisible = false }: { count: number; moveOutVisible?: boolean } = $props();
 </script>
 
 <div
@@ -15,6 +15,15 @@
 	<button class="btn-ghost text-xs px-3 py-1.5 whitespace-nowrap" onclick={() => dispatch('move')}>
 		move to folder
 	</button>
+	{#if moveOutVisible}
+		<button
+			class="btn-ghost text-xs px-3 py-1.5 whitespace-nowrap"
+			onclick={() => dispatch('moveOut')}
+			title="Send the selected links back to the main dashboard"
+		>
+			move out
+		</button>
+	{/if}
 	<button
 		class="text-xs px-3 py-1.5 rounded-lg border border-red-500/35 text-red-300 hover:bg-red-500/15 transition whitespace-nowrap"
 		onclick={() => dispatch('delete')}
