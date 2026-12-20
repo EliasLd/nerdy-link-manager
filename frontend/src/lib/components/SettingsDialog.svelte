@@ -39,8 +39,11 @@
 		imported: void;
 	}>();
 
-	// Tab order defines the panel: Account opens first, always
 	type TabId = 'account' | 'appearance' | 'shortcuts' | 'data';
+
+	// Tab order defines the panel: Account opens first by default, callers
+	// can seed another tab (e.g. the empty-state import shortcut)
+	let { initialTab = 'account' }: { initialTab?: TabId } = $props();
 
 	const TABS: Array<{ id: TabId; label: string }> = [
 		{ id: 'account', label: 'Account' },
@@ -49,7 +52,8 @@
 		{ id: 'data', label: 'Data' }
 	];
 
-	let activeTab = $state<TabId>('account');
+	// svelte-ignore state_referenced_locally
+	let activeTab = $state<TabId>(initialTab);
 
 	// Classic dark greys, first entry is the app default
 	const PRESET_COLORS = [
