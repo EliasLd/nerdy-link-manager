@@ -18,6 +18,7 @@
 	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
 	import StatsDialog from '$lib/components/StatsDialog.svelte';
     import Clock from '$lib/components/Clock.svelte';
+    import EmptyState from '$lib/components/EmptyState.svelte';
     import { settings } from '$lib/settings.svelte';
     import { idFromPayload, dragState } from '$lib/dnd.svelte';
     import { toasts } from '$lib/toasts.svelte';
@@ -49,6 +50,14 @@
 	let showAddToFolder = $state(false);
 	let showChangePassword = $state(false);
 	let showSettings = $state(false);
+	// the settings panel always opens on Account, except the empty-state
+	// import shortcut that lands on Data
+	let settingsTab = $state<'account' | 'data'>('account');
+
+	function openSettings(tab: 'account' | 'data') {
+		settingsTab = tab;
+		showSettings = true;
+	}
 	let showStats = $state(false);
 
 	let selectedLink = $state<LinkItem | null>(null);
@@ -66,6 +75,10 @@
 	// dashboard, the folder's links inside a folder view); the narrowed
 	// grid source itself is `viewLinks` in the layout sources below
 	let deadCount = $derived(links.filter((l) => isLinkDead(l.lastStatus)).length);
+
+	// first-run state: the whole account has neither links nor folders
+	// (allLinks stays unscoped, links is view-scoped inside folders)
+	let accountEmpty = $derived(allLinks.length === 0 && folders.length === 0);
 
 	$effect(() => {
 		// Nothing left to look at: drop the dead-only view instead of showing
@@ -279,7 +292,9 @@
             };
 
             const stopAddHotkey = onHotkey('addMenu', () => openAddMenu());
-            const stopSettingsHotkey = onHotkey('settings', () => (showSettings = !showSettings));
+            const stopSettingsHotkey = onHotkey('settings', () =>
+                showSettings ? (showSettings = false) : openSettings('account')
+            );
 
             document.addEventListener('keydown', onKeydown);
             document.addEventListener('dragend', reorder.clearAllDnd);
@@ -573,7 +588,7 @@
             <button class="btn-primary !p-0 w-9 h-9 grid place-items-center font-bold leading-none" onclick={openAddMenu}>+</button>
             <button
                 class="btn-ghost !p-0 w-9 h-9 grid place-items-center"
-                onclick={() => (showSettings = true)}
+                onclick={() => openSettings('account')}
                 aria-label="Open settings"
                 title="Settings"
             >
@@ -678,6 +693,21 @@
 
 	{#if loading}
 		<p class="text-gray-400">Loading...</p>
+	{:else if accountEmpty}
+		<EmptyState
+			tag="[empty]"
+			title="nothing here yet"
+			hint="add your first link or import bookmarks from another browser"
+		>
+			<button class="btn-primary" onclick={() => (showCreateModal = true)}>+ add link</button>
+			<button
+				class="btn-ghost"
+				onclick={() => openSettings('data')}
+				title="Bookmarks import lives in Settings > Data"
+			>
+				import bookmarks
+			</button>
+		</EmptyState>
 	{:else if selectedFolder}
 		<FolderDetailGrid
 			folders={folders}
@@ -789,6 +819,7 @@
 
 {#if showSettings}
 	<SettingsDialog
+		initialTab={settingsTab}
 		on:close={() => (showSettings = false)}
 		on:register={() => goToRegister()}
 		on:changePassword={() => (showChangePassword = true)}
