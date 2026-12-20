@@ -63,16 +63,20 @@
 			ondragover={reorder.onGridDragOver}
 			ondrop={(e) => reorder.onGridDrop(e, folder.id)}
 		>
-			{#each reorder.containerLinks(folder.id) as link, i (link.id)}
-				<div
-					role="listitem"
-					animate:flip={{ duration: 150 }}
-					class:opacity-40={reorder.isDraggedLink(link)}
-					ondragover={(e) => reorder.onLinkCardDragOver(e, folder.id, reorder.containerLinks(folder.id), i)}
-				>
-					{@render linkCard(link)}
-				</div>
-			{/each}
+			{#if reorder.containerLinks(folder.id).length === 0}
+				<p class="text-xs text-gray-500">no links</p>
+			{:else}
+				{#each reorder.containerLinks(folder.id) as link, i (link.id)}
+					<div
+						role="listitem"
+						animate:flip={{ duration: 150 }}
+						class:opacity-40={reorder.isDraggedLink(link)}
+						ondragover={(e) => reorder.onLinkCardDragOver(e, folder.id, reorder.containerLinks(folder.id), i)}
+					>
+						{@render linkCard(link)}
+					</div>
+				{/each}
+			{/if}
 		</div>
 	</div>
 {/each}

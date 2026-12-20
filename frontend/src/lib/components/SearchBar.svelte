@@ -217,7 +217,7 @@
         >
 			{#if query && results.length === 0}
 				<p class="text-gray-500 text-sm px-2 py-2">
-					No results.
+					no results for "{query.trim()}"
 				</p>
 			{/if}
 
