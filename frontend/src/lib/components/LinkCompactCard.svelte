@@ -6,6 +6,7 @@
 	import { timeAgo } from '$lib/time';
 	import { isLinkDead } from '$lib/link-status';
 	import { DRAG_LINK_PREFIX, dragState } from '$lib/dnd.svelte';
+	import LetterTile from '$lib/components/LetterTile.svelte';
 
 	let { link, selected = false }: { link: LinkItem; selected?: boolean } = $props();
 
@@ -282,13 +283,15 @@
 			<img
 				src={faviconSrc}
 				alt=""
+				loading="lazy"
+				decoding="async"
 				class="w-10 h-10 rounded-sm"
 				onerror={onFaviconError}
 				onload={onFaviconLoad}
 				draggable="false"
 			/>
 		{:else}
-			<div class="w-7 h-7 rounded-sm bg-white/10 border border-white/25" draggable="false"></div>
+			<LetterTile name={link.name} url={link.url} />
 		{/if}
 	</button>
 
