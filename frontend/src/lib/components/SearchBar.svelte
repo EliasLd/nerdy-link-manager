@@ -233,6 +233,8 @@
 						<img
 							src={getLinkIcon(result.link)}
 							alt=""
+							loading="lazy"
+							decoding="async"
 							class="w-5 h-5 rounded-sm"
 							draggable="false"
 						/>
