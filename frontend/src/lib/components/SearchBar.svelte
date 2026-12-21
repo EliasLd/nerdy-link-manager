@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount } from 'svelte';
 	import type { LinkItem, FolderItem } from '$lib/types';
-	import { getFaviconCandidates } from '$lib/favicon';
 	import { onHotkey } from '$lib/hotkeys.svelte';
+	import LetterTile from '$lib/components/LetterTile.svelte';
 
 	type MatchSegment = { text: string; match: boolean };
 
@@ -129,12 +129,11 @@
 	}
 
 	function getLinkIcon(link: LinkItem) {
-		return (
-			link.customIcon ||
-			link.faviconUrl ||
-			getFaviconCandidates(link.url)[0] ||
-			''
-		);
+		// Only known-good icons render as images here: custom upload or
+		// faviconUrl persisted after the card walk proved a candidate works.
+		// Speculative origin guesses stay out, those just render broken
+		// images for links the cards tile instead.
+		return link.customIcon || link.faviconUrl || '';
 	}
 
 	const results = $derived.by(() => {
@@ -239,9 +238,7 @@
 							draggable="false"
 						/>
 					{:else}
-						<div
-							class="w-5 h-5 rounded-sm bg-white/10 border border-white/25"
-						></div>
+						<LetterTile name={result.link.name} url={result.link.url} size="sm" />
 					{/if}
 
 					<div class="min-w-0 flex-1">
