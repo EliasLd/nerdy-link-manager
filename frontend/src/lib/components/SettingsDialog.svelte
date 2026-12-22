@@ -55,8 +55,9 @@
 	// svelte-ignore state_referenced_locally
 	let activeTab = $state<TabId>(initialTab);
 
-	// Classic dark greys, first entry is the app default
-	const PRESET_COLORS = [
+	// Classic dark greys (first entry is the app default) and a light row
+	// of pale greys; the hex input stays free-form in both rows
+	const DARK_PRESET_COLORS = [
 		'#18181b',
 		'#1e1f22',
 		'#17191e',
@@ -66,6 +67,8 @@
 		'#0b0e14',
 		'#202124'
 	];
+
+	const LIGHT_PRESET_COLORS = ['#f7f6f3', '#ececeb', '#e3e3e6', '#f4f1ec', '#fafafa'];
 
 	let hexInput = $state(settings.background);
 	let hexError = $state('');
@@ -292,7 +295,7 @@
 			</div>
 		{:else if activeTab === 'appearance'}
 			<p class="text-sm text-gray-400 mb-2">Background color</p>
-			<div class="flex items-center gap-2 mb-3">
+			<div class="flex items-center gap-2 mb-2">
 				<button
 					type="button"
 					title="Default background"
@@ -302,7 +305,18 @@
 					aria-label="Reset to default background color"
 				></button>
 
-				{#each PRESET_COLORS as color (color)}
+				{#each DARK_PRESET_COLORS as color (color)}
+					<button
+						type="button"
+						class={`w-7 h-7 rounded-md border transition ${isCurrentBackground(color) ? 'border-white/70' : 'border-white/30 hover:border-white/60'}`}
+						style={`background-color: ${color}`}
+						onclick={() => settings.setBackground(color)}
+						aria-label={`Use ${color} as background`}
+					></button>
+				{/each}
+			</div>
+			<div class="flex items-center gap-2 mb-3">
+				{#each LIGHT_PRESET_COLORS as color (color)}
 					<button
 						type="button"
 						class={`w-7 h-7 rounded-md border transition ${isCurrentBackground(color) ? 'border-white/70' : 'border-white/30 hover:border-white/60'}`}
