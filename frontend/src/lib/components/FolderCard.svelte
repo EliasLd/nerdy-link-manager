@@ -166,7 +166,7 @@ class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-
         </div>
     </div>
 
-	<p class="absolute bottom-1 left-1 right-1 text-center text-[11px] text-white truncate px-1 bg-black/60 rounded">
+	<p class="absolute bottom-1 left-1 right-1 text-center text-[11px] text-[#f2f2f4] truncate px-1 bg-black/60 rounded">
 	    {folder.name}
     </p>
 </div>
