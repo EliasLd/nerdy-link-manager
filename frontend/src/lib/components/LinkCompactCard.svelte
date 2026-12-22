@@ -239,7 +239,7 @@
 
 	{#if (link.clicks ?? 0) > 0}
 		<span
-			class="absolute top-1.5 left-1.5 z-10 font-mono text-[10px] leading-4 text-gray-400 bg-black/60 rounded px-1"
+			class="absolute top-1.5 left-1.5 z-10 font-mono text-[10px] leading-4 text-[#a3a6ad] bg-black/60 rounded px-1"
 			title={link.lastClickAt ? `last opened ${timeAgo(link.lastClickAt)}` : undefined}
 		>
 			{link.clicks}×
@@ -295,7 +295,7 @@
 		{/if}
 	</button>
 
-	<p class="absolute bottom-1 left-1 right-1 flex items-center justify-center gap-1 text-center text-[11px] text-white px-1 bg-black/60 rounded">
+	<p class="absolute bottom-1 left-1 right-1 flex items-center justify-center gap-1 text-center text-[11px] text-[#f2f2f4] px-1 bg-black/60 rounded">
 		{#if isLinkDead(link.lastStatus)}
 			<span
 				class="w-1.5 h-1.5 shrink-0 rounded-full bg-rose-400/90"
