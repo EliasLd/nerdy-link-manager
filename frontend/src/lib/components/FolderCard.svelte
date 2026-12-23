@@ -109,7 +109,7 @@ class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-
 	shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_0_18px_rgba(255,255,255,0.06)]
 	hover:shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_0_26px_rgba(255,255,255,0.16)]
 	hover:-translate-y-0.5 hover:scale-[1.02]
-	${dragOver ? 'border-white/80 bg-white/10' : 'border-white/20 hover:border-white/60'}
+	${dragOver ? 'border-[var(--nlm-accent)] bg-white/10' : 'border-white/20 hover:border-white/60'}
 	${dragState.kind === 'folder' && dragState.id === folder.id ? 'opacity-40' : ''}`}
     role="button"
 	tabindex="0"

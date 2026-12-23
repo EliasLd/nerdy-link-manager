@@ -12,6 +12,7 @@ type StoredSettings = {
 	layout?: LayoutSetting;
 	wallpaperBlur?: number;
 	wallpaperDim?: number;
+	accentFromWallpaper?: boolean;
 };
 
 function clamp(value: number, min: number, max: number) {
@@ -44,6 +45,7 @@ class SettingsStore {
 	// Wallpaper look is per-browser taste over the shared account image
 	wallpaperBlur = $state(DEFAULT_WALLPAPER_BLUR);
 	wallpaperDim = $state(DEFAULT_WALLPAPER_DIM);
+	accentFromWallpaper = $state(false);
 
 	load() {
 		if (typeof window === 'undefined') return;
@@ -60,6 +62,9 @@ class SettingsStore {
 			}
 			if (typeof raw.wallpaperDim === 'number') {
 				this.wallpaperDim = clamp(raw.wallpaperDim, 0, 80);
+			}
+			if (typeof raw.accentFromWallpaper === 'boolean') {
+				this.accentFromWallpaper = raw.accentFromWallpaper;
 			}
 		} catch {
 			// corrupted settings fall back to the defaults
@@ -86,6 +91,11 @@ class SettingsStore {
 		this.persist();
 	}
 
+	setAccentFromWallpaper(value: boolean) {
+		this.accentFromWallpaper = value;
+		this.persist();
+	}
+
 	private persist() {
 		if (typeof window === 'undefined') return;
 		localStorage.setItem(
@@ -94,7 +104,8 @@ class SettingsStore {
 				background: this.background,
 				layout: this.layout,
 				wallpaperBlur: this.wallpaperBlur,
-				wallpaperDim: this.wallpaperDim
+				wallpaperDim: this.wallpaperDim,
+				accentFromWallpaper: this.accentFromWallpaper
 			} satisfies StoredSettings)
 		);
 	}

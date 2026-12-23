@@ -9,6 +9,10 @@
 	--nlm-wallpaper-blur: 0px;
 	--nlm-wallpaper-dim: 0;
 	--nlm-wallpaper-veil: #000000;
+	/* Accent for focus/selection highlights; the layout effect lives-updates
+	   it (wallpaper hue when enabled, the theme default otherwise) */
+	--nlm-accent: #ffffff;
+	--nlm-accent-soft: color-mix(in srgb, var(--nlm-accent) 75%, transparent);
 }
 
 /* Light theme: the picked background is all that decides the mode (see
@@ -80,7 +84,7 @@ body {
 }
 
 .input-nerd {
-	@apply px-3 py-2 rounded-lg bg-input border border-white/25 text-gray-100 outline-none focus:border-white/70;
+	@apply px-3 py-2 rounded-lg bg-input border border-white/25 text-gray-100 outline-none focus:border-[var(--nlm-accent-soft)];
 }
 
 .btn-primary {
