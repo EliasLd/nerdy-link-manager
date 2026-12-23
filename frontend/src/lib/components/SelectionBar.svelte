@@ -9,7 +9,7 @@
 </script>
 
 <div
-	class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 rounded-xl border border-white/25 bg-surface px-3 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
+	class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 rounded-xl border border-[var(--nlm-accent)] bg-surface px-3 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
 >
 	<span class="font-mono text-xs text-gray-400 whitespace-nowrap">{count} selected</span>
 	<button class="btn-ghost text-xs px-3 py-1.5 whitespace-nowrap" onclick={() => dispatch('move')}>

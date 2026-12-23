@@ -299,7 +299,7 @@
 				<button
 					type="button"
 					title="Default background"
-					class={`w-7 h-7 rounded-md border transition ${isCurrentBackground(DEFAULT_BACKGROUND) ? 'border-white/70' : 'border-white/30 hover:border-white/60'}`}
+					class={`w-7 h-7 rounded-md border transition ${isCurrentBackground(DEFAULT_BACKGROUND) ? 'border-[var(--nlm-accent)]' : 'border-white/30 hover:border-white/60'}`}
 					style={`background-color: ${DEFAULT_BACKGROUND}`}
 					onclick={() => settings.setBackground(DEFAULT_BACKGROUND)}
 					aria-label="Reset to default background color"
@@ -308,7 +308,7 @@
 				{#each DARK_PRESET_COLORS as color (color)}
 					<button
 						type="button"
-						class={`w-7 h-7 rounded-md border transition ${isCurrentBackground(color) ? 'border-white/70' : 'border-white/30 hover:border-white/60'}`}
+						class={`w-7 h-7 rounded-md border transition ${isCurrentBackground(color) ? 'border-[var(--nlm-accent)]' : 'border-white/30 hover:border-white/60'}`}
 						style={`background-color: ${color}`}
 						onclick={() => settings.setBackground(color)}
 						aria-label={`Use ${color} as background`}
@@ -319,7 +319,7 @@
 				{#each LIGHT_PRESET_COLORS as color (color)}
 					<button
 						type="button"
-						class={`w-7 h-7 rounded-md border transition ${isCurrentBackground(color) ? 'border-white/70' : 'border-white/30 hover:border-white/60'}`}
+						class={`w-7 h-7 rounded-md border transition ${isCurrentBackground(color) ? 'border-[var(--nlm-accent)]' : 'border-white/30 hover:border-white/60'}`}
 						style={`background-color: ${color}`}
 						onclick={() => settings.setBackground(color)}
 						aria-label={`Use ${color} as background`}
@@ -403,7 +403,7 @@
 				value={settings.wallpaperBlur}
 				oninput={onBlurSlide}
 				disabled={!wallpaper.objectUrl}
-				class="w-full accent-white disabled:opacity-50"
+				class="w-full accent-[var(--nlm-accent)] disabled:opacity-50"
 			/>
 
 			<p class="text-sm text-gray-400 mt-4 mb-2">
@@ -417,7 +417,7 @@
 				value={settings.wallpaperDim}
 				oninput={onDimSlide}
 				disabled={!wallpaper.objectUrl}
-				class="w-full accent-white disabled:opacity-50"
+				class="w-full accent-[var(--nlm-accent)] disabled:opacity-50"
 			/>
 
 			<label
@@ -428,7 +428,7 @@
 					checked={settings.accentFromWallpaper}
 					onchange={(e) => settings.setAccentFromWallpaper((e.currentTarget as HTMLInputElement).checked)}
 					disabled={!wallpaper.objectUrl}
-					class="accent-white"
+					class="accent-[var(--nlm-accent)]"
 				/>
 				accent from wallpaper
 			</label>

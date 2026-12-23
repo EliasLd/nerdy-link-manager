@@ -29,6 +29,18 @@
 		const light = isLightBackground(settings.background);
 		document.documentElement.dataset.theme = light ? 'light' : 'dark';
 		document.documentElement.style.setProperty('--nlm-wallpaper-veil', light ? '#ffffff' : '#000000');
+		// Accent: the wallpaper's dominant hue when enabled and sampleable,
+		// the theme's white-axis look otherwise (guards keep it readable)
+		const sample = wallpaper.accent;
+		const accent =
+			settings.accentFromWallpaper && sample
+				? light
+					? `hsl(${Math.round(sample.h)} 50% 42%)`
+					: `hsl(${Math.round(sample.h)} 58% 64%)`
+				: light
+					? '#101114'
+					: '#ffffff';
+		document.documentElement.style.setProperty('--nlm-accent', accent);
 	});
 </script>
 
