@@ -16,6 +16,79 @@ type CachedWallpaper = {
 	etag: string;
 };
 
+// Dominant hue of the wallpaper, used as the accent source. Null when no
+// wallpaper is set or the image carries no hue at all (greys).
+export type WallpaperAccent = { h: number; s: number };
+
+const SAMPLE_SIZE = 48;
+const HUE_BUCKETS = 24;
+
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+	const rn = r / 255, gn = g / 255, bn = b / 255;
+	const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+
+	if (max === min) return [0, 0, (max + min) / 2];
+
+	const d = max - min;
+	const l = (max + min) / 2;
+	const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+	let h: number;
+
+	if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) * 60;
+	else if (max === gn) h = ((bn - rn) / d + 2) * 60;
+	else h = ((rn - gn) / d + 4) * 60;
+	return [h, s, l];
+}
+
+// Small canvas read: hue buckets weighted by saturation, the winner
+// averaged circularly. Grey images drop out below on the saturation guard.
+async function sampleAccent(blob: Blob): Promise<WallpaperAccent | null> {
+	try {
+		const bitmap = await createImageBitmap(blob);
+		const canvas = document.createElement('canvas');
+		canvas.width = SAMPLE_SIZE;
+		canvas.height = SAMPLE_SIZE;
+		const ctx = canvas.getContext('2d', { willReadFrequently: true });
+		if (!ctx) return null;
+
+		ctx.drawImage(bitmap, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+		bitmap.close();
+		const { data } = ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+
+		const buckets = Array.from({ length: HUE_BUCKETS }, () => ({ cos: 0, sin: 0, sSum: 0, n: 0 }));
+		for (let i = 0; i < data.length; i += 4) {
+			if (data[i + 3] < 128) continue;
+			const [h, s, l] = rgbToHsl(data[i], data[i + 1], data[i + 2]);
+			// transparent, near-mono and extreme-lightness pixels say nothing
+			// about the image's hue
+			if (s < 0.12 || l < 0.08 || l > 0.92) continue;
+
+			const rad = (h * Math.PI) / 180;
+			const bucket = buckets[Math.min(HUE_BUCKETS - 1, Math.floor((h / 360) * HUE_BUCKETS))];
+			bucket.cos += Math.cos(rad) * s;
+			bucket.sin += Math.sin(rad) * s;
+			bucket.sSum += s;
+			bucket.n += 1;
+		}
+
+		let best = -1;
+		let bestScore = 0;
+		buckets.forEach((b, i) => {
+			if (b.sSum > bestScore) {
+				bestScore = b.sSum;
+				best = i;
+			}
+		});
+		if (best < 0) return null;
+
+		const winner = buckets[best];
+		const h = ((Math.atan2(winner.sin, winner.cos) * 180) / Math.PI + 360) % 360;
+		return { h, s: winner.sSum / winner.n };
+	} catch {
+		return null;
+	}
+}
+
 function openCacheDb(): Promise<IDBDatabase> {
 	return new Promise((resolve, reject) => {
 		const open = indexedDB.open(DB_NAME, 1);
@@ -67,9 +140,14 @@ function dropUrl(url: string | null) {
 class WallpaperStore {
 	// Object URL of the current wallpaper, null when there is none
 	objectUrl = $state<string | null>(null);
+	// Dominant hue of the current wallpaper, sampled per apply
+	accent = $state<WallpaperAccent | null>(null);
 	#etag: string | null = null;
 	#cacheRead = false;
 	#syncing = false;
+	// Applies can overlap (cache hit + revalidate); samples resolve out of
+	// order, so each apply stamps its turn and stale results are dropped
+	#applySeq = 0;
 
 	// Local cache is read once per app run; every call with a session revalidates
 	// against the server, so logging in from the auth page lands a fresh wallpaper
@@ -127,12 +205,23 @@ class WallpaperStore {
 		dropUrl(this.objectUrl);
 		this.#etag = etag;
 		this.objectUrl = URL.createObjectURL(blob);
+		const seq = ++this.#applySeq;
+		sampleAccent(blob).then(
+			(result) => {
+				if (seq === this.#applySeq) this.accent = result;
+			},
+			() => {
+				if (seq === this.#applySeq) this.accent = null;
+			}
+		);
 	}
 
 	#clear() {
 		dropUrl(this.objectUrl);
 		this.#etag = null;
 		this.objectUrl = null;
+		this.#applySeq += 1;
+		this.accent = null;
 	}
 }
 
