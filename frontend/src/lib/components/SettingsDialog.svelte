@@ -420,6 +420,19 @@
 				class="w-full accent-white disabled:opacity-50"
 			/>
 
+			<label
+				class={`flex items-center gap-2 mt-4 text-sm text-gray-300 ${wallpaper.objectUrl ? 'cursor-pointer select-none' : 'cursor-not-allowed opacity-50'}`}
+			>
+				<input
+					type="checkbox"
+					checked={settings.accentFromWallpaper}
+					onchange={(e) => settings.setAccentFromWallpaper((e.currentTarget as HTMLInputElement).checked)}
+					disabled={!wallpaper.objectUrl}
+					class="accent-white"
+				/>
+				accent from wallpaper
+			</label>
+
 		{:else if activeTab === 'shortcuts'}
 			<p class="text-xs text-gray-500 mb-2">Click a binding, then press the new key combo. Escape backs out. Saved on your account.</p>
 			<div class="space-y-1">
