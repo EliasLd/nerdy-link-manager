@@ -32,23 +32,37 @@
 
 	let menuStyle = $state('right: 0.375rem; top: 1.75rem;');
 
-	// svelte-ignore state_referenced_locally
-	const { url, faviconUrl, customIcon } = link;
-	const baseCandidates = getFaviconCandidates(url);
-	const candidates = customIcon
-		? [customIcon]
-		: [
-				...(faviconUrl ? [faviconUrl] : []),
-				...baseCandidates.filter((c) => c !== faviconUrl)
-		  ];
+	// Icon sources of the link, in the order the error-walk tries them:
+	// the custom upload always wins, then the persisted favicon, then the
+	// speculative candidates
+	const candidates = $derived.by(() => {
+		const { url, faviconUrl, customIcon } = link;
+		const baseCandidates = getFaviconCandidates(url);
+		return customIcon
+			? [customIcon]
+			: [
+					...(faviconUrl ? [faviconUrl] : []),
+					...baseCandidates.filter((c) => c !== faviconUrl)
+				];
+	});
 
-	let faviconSrc = $state(candidates[0] ?? '');
 	let faviconIndex = $state(0);
+	const faviconSrc = $derived(candidates[faviconIndex] ?? '');
+
+	// The grids key cards by id, so one instance survives link data
+	// updates: restart the walk from the top when the sources change
+	let candidatesKey = '';
+	$effect(() => {
+		const key = candidates.join('|');
+		if (key !== candidatesKey) {
+			candidatesKey = key;
+			faviconIndex = 0;
+		}
+	});
 
 	function onFaviconError() {
 		if (link.customIcon) return;
 		faviconIndex += 1;
-		faviconSrc = candidates[faviconIndex] ?? '';
 	}
 
     async function onFaviconLoad() {
@@ -140,7 +154,7 @@
 		if (!ctx) throw new Error('Canvas error');
 		ctx.drawImage(img, 0, 0, w, h);
 
-		return canvas.toDataURL('image/png', 0.92);
+		return canvas.toDataURL('image/png');
 	}
 
 	// Modifier clicks drive the selection; only plain clicks open
