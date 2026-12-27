@@ -334,11 +334,13 @@
     }
 
 	async function openLink(link: LinkItem) {
+		// Open first: the popup must happen inside the user gesture or
+		// strict popup blockers refuse it; the click counter follows
+		window.open(link.url, '_blank', 'noopener,noreferrer');
 		try {
 			await api.registerClick(link.id);
-			await loadAll(selectedFolder?.id ?? null);
 		} catch {}
-		window.open(link.url, '_blank', 'noopener,noreferrer');
+		await loadAll(selectedFolder?.id ?? null);
 	}
 
 	function openAddMenu() { showAddMenu = true; }
