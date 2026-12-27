@@ -56,6 +56,13 @@ func NewWallpaperService(repo repositories.UserRepository, dataDir string) *Wall
 	}
 }
 
+// filename resolves a stored wallpaper path inside the wallpaper directory.
+// The value is server-generated ("<uid>.<ext>"), and Base keeps even a
+// tampered row from escaping the directory.
+func (s *WallpaperService) filename(name string) string {
+	return filepath.Join(s.dir, filepath.Base(name))
+}
+
 // Get returns the stored wallpaper metadata and opens its file.
 func (s *WallpaperService) Get(ctx context.Context, userID int64) (*repositories.Wallpaper, *os.File, error) {
 	wallpaper, err := s.repo.FindWallpaper(ctx, userID)
@@ -66,7 +73,7 @@ func (s *WallpaperService) Get(ctx context.Context, userID int64) (*repositories
 		return nil, nil, err
 	}
 
-	file, err := os.Open(filepath.Join(s.dir, wallpaper.Path))
+	file, err := os.Open(s.filename(wallpaper.Path))
 	if err != nil {
 		// The database points to a file that no longer exists on disk
 		return nil, nil, ErrNoWallpaper
@@ -127,13 +134,18 @@ func (s *WallpaperService) Store(ctx context.Context, userID int64, uploaded mul
 	updatedAt := time.Now().UTC().Format(time.RFC3339Nano)
 	record := &repositories.Wallpaper{Path: newFilename, UpdatedAt: updatedAt}
 	if err := s.repo.SetWallpaper(ctx, userID, record); err != nil {
-		os.Remove(newPath)
+		// When the rename replaced the previous wallpaper (same name), the
+		// old bytes are gone either way: keep the new file so the still
+		// valid record has something to serve instead of dangling
+		if prevErr != nil || previous.Path != newFilename {
+			os.Remove(newPath)
+		}
 		return "", fmt.Errorf("failed to record wallpaper: %w", err)
 	}
 
 	// Cleanup of a previous upload only after the new one is fully in place
 	if prevErr == nil && previous.Path != newFilename {
-		os.Remove(filepath.Join(s.dir, previous.Path))
+		os.Remove(s.filename(previous.Path))
 	}
 
 	return updatedAt, nil
@@ -152,7 +164,7 @@ func (s *WallpaperService) Delete(ctx context.Context, userID int64) error {
 	}
 
 	if err == nil && wallpaper.Path != "" {
-		os.Remove(filepath.Join(s.dir, wallpaper.Path))
+		os.Remove(s.filename(wallpaper.Path))
 	}
 
 	return nil
