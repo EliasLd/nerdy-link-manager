@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/EliasLd/nerdy-link-manager/config"
@@ -23,6 +24,15 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "backup" {
 		runBackup(cfg)
 		return
+	}
+
+	// An empty secret signs tokens with an empty HMAC key: anyone can forge
+	// them, so refuse to start rather than serve a fake-auth API
+	if strings.TrimSpace(cfg.JWTSecret) == "" {
+		log.Fatal("[FATAL] JWT_SECRET is not set: refusing to start (tokens would be forgeable)")
+	}
+	if len(cfg.JWTSecret) < 16 {
+		log.Println("[WARN] JWT_SECRET looks short; use a long random string")
 	}
 
 	database, err := db.New(cfg.DBPath)
