@@ -3,8 +3,6 @@ package handlers
 import (
 	"errors"
 	"net/http"
-	"strconv"
-	"strings"
 
 	"github.com/EliasLd/nerdy-link-manager/internal/middleware"
 	"github.com/EliasLd/nerdy-link-manager/internal/services"
@@ -144,5 +142,3 @@ func (h *FolderHandler) ReorderFolders(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusNoContent)
 }
-
-func parseInt64(s string) (int64, error) { return strconv.ParseInt(strings.TrimSpace(s), 10, 64) }

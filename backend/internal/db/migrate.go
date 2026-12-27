@@ -145,7 +145,7 @@ func (d *Database) reportPending(names []string) error {
 	for _, name := range pending {
 		log.Printf("[WARN] migration %s pending (manual mode)", name)
 	}
-	log.Println("[INFO] apply them by hand, or unset MIGRATIONS_AUTO_APPLY to enable auto-apply")
+	log.Println("[INFO] apply them by hand, or set MIGRATIONS_AUTO_APPLY=true to enable auto-apply")
 	return nil
 }
 

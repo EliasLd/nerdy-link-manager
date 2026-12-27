@@ -11,7 +11,7 @@ import (
 
 func New(
 	authHandler *handlers.AuthHandler,
-	LinkHandler *handlers.LinkHandler,
+	linkHandler *handlers.LinkHandler,
 	folderHandler *handlers.FolderHandler,
 	statsHandler *handlers.StatsHandler,
 	wallpaperHandler *handlers.WallpaperHandler,
@@ -35,9 +35,9 @@ func New(
 	mux.Handle("/api/links", authMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
-			LinkHandler.GetAllLinks(w, r)
+			linkHandler.GetAllLinks(w, r)
 		case http.MethodPost:
-			LinkHandler.CreateLink(w, r)
+			linkHandler.CreateLink(w, r)
 		default:
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		}
@@ -58,7 +58,7 @@ func New(
 		// POST /links/bulk
 		if r.URL.Path == "/api/links/bulk" {
 			if r.Method == http.MethodPost {
-				LinkHandler.BulkLinks(w, r)
+				linkHandler.BulkLinks(w, r)
 			} else {
 				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			}
@@ -78,7 +78,7 @@ func New(
 		// PUT /links/reorder
 		if r.URL.Path == "/api/links/reorder" {
 			if r.Method == http.MethodPut {
-				LinkHandler.ReorderLinks(w, r)
+				linkHandler.ReorderLinks(w, r)
 			} else {
 				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			}
@@ -88,7 +88,7 @@ func New(
 		// /links/{id}/click
 		if strings.HasSuffix(r.URL.Path, "/click") {
 			if r.Method == http.MethodPost {
-				LinkHandler.TrackClick(w, r)
+				linkHandler.TrackClick(w, r)
 			} else {
 				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			}
@@ -98,11 +98,11 @@ func New(
 		// /links/{id}
 		switch r.Method {
 		case http.MethodGet:
-			LinkHandler.GetLink(w, r)
+			linkHandler.GetLink(w, r)
 		case http.MethodPut:
-			LinkHandler.UpdateLink(w, r)
+			linkHandler.UpdateLink(w, r)
 		case http.MethodDelete:
-			LinkHandler.DeleteLink(w, r)
+			linkHandler.DeleteLink(w, r)
 		default:
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		}

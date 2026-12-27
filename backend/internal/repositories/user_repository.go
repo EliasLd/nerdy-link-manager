@@ -46,7 +46,6 @@ func (r *sqliteUserRepository) Create(ctx context.Context, email, passwordHash s
 
 	_, err := r.db.ExecContext(ctx, query, email, passwordHash)
 	return err
-
 }
 
 func (r *sqliteUserRepository) FindByEmail(ctx context.Context, email string) (*User, error) {
@@ -87,7 +86,7 @@ func (r *sqliteUserRepository) FindByID(ctx context.Context, id int64) (*User, e
 
 func (r *sqliteUserRepository) Count(ctx context.Context) (int64, error) {
 	query := `
-		SELECT COUNT(*) FROM users	
+		SELECT COUNT(*) FROM users
 	`
 	row := r.db.QueryRowContext(ctx, query)
 	var c int64

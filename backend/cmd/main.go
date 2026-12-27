@@ -90,7 +90,7 @@ func main() {
 		cfg.InitialAdminPassword,
 	)
 	if err != nil {
-		log.Fatalf("[ERROR] Failed to bootstrap intial user: %v", err)
+		log.Fatalf("[ERROR] Failed to bootstrap initial user: %v", err)
 	}
 	if created {
 		log.Println("[INFO] Initial admin user created")
