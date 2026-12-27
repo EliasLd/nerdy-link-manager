@@ -8,11 +8,16 @@ A self-hostable, lightweight, and flexible personal link manager built with Go a
 
 - Link management: create, edit, delete, and open links
 - Folder organization: create/rename/delete folders and move links between folders
-- Drag and drop: quickly move links into folders (and back to the main dashboard)
+- Drag and drop: reorder links and folders on the grid, move links into folders (and back)
+- Bulk selection: shift/ctrl-click ranges with move and delete actions
+- Health checker: background or on-demand link checks with dead-link filtering
+- Stats: click counts, top links and a per-day activity window
+- Bookmarks: Netscape HTML import (dedup-aware) plus HTML and JSON export
+- Theming: background color, three dashboard layouts, optional wallpaper with blur/dim and a sampled accent color
 - Fast search: fuzzy search across all links with quick open
 - Custom icons: automatic favicon detection with optional custom icon upload
+- Keyboard shortcuts: global hotkeys, remappable and synced to the account
 - Authentication: JWT-based auth and protected API endpoints
-- Clean dashboard UX: responsive layout and keyboard-friendly interactions
 - Lightweight and simple: minimal dependencies, easy to self-host
 
 ## Installation / Configuration
@@ -40,7 +45,7 @@ The script will:
 ### Environment variables
 
 The installer uses `./.env` (repository root). You can either:
-- let `install.sh` create it interactively, or
+- let `run.sh` create it interactively, or
 - create it manually before running the script.
 
 Required:
@@ -57,6 +62,11 @@ Optional (with defaults):
 - `DATA_DIR` (default: `./backend/data`, mounted as `/data` in the pod)
 - `DB_PATH` (default: `/data/nerdy_link_manager.db`)
 - `MIGRATIONS_AUTO_APPLY` (default: `true`; set to `false` to apply migrations by hand)
+
+Backend-only, set in the backend container env (e.g. `./.nerdy-lm-backend.env` written by
+the installer):
+- `CORS_ORIGINS` (default: `*`; comma-separated list of allowed origins, e.g.
+  `https://lm.example.com`)
 
 After installation, the dashboard is available on:
 - `http://localhost:$FRONTEND_PORT`
