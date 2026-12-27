@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -29,8 +28,8 @@ type reorderFoldersReq struct {
 
 func (h *FolderHandler) CreateFolder(w http.ResponseWriter, r *http.Request) {
 	var req folderReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid request body"})
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondDecodeError(w, err)
 		return
 	}
 	userID, ok := middleware.GetUserID(r.Context())
@@ -71,8 +70,8 @@ func (h *FolderHandler) UpdateFolder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req folderReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid request body"})
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondDecodeError(w, err)
 		return
 	}
 	userID, ok := middleware.GetUserID(r.Context())
@@ -127,8 +126,8 @@ func (h *FolderHandler) ReorderFolders(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req reorderFoldersReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid request body"})
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondDecodeError(w, err)
 		return
 	}
 
