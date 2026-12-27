@@ -273,12 +273,12 @@ func isFetchableURL(u *url.URL) error {
 }
 
 // isPrivateIP covers loopback, the RFC1918 privates, link-local and
-// unique-local ranges, plus the broadcast address.
+// unique-local ranges, plus the broadcast and unspecified addresses.
 func isPrivateIP(ip net.IP) bool {
 	if v4 := ip.To4(); v4 != nil {
-		return v4.IsLoopback() || v4.IsPrivate() || v4.IsLinkLocalUnicast() || v4.Equal(net.IPv4bcast)
+		return v4.IsLoopback() || v4.IsPrivate() || v4.IsLinkLocalUnicast() || v4.Equal(net.IPv4bcast) || v4.IsUnspecified()
 	}
-	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast()
+	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified()
 }
 
 // classifyGuardError maps the static URL guards to their status names.
