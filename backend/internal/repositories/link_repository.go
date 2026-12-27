@@ -105,19 +105,31 @@ func (r *sqliteLinkRepository) Create(ctx context.Context, userID int64, title, 
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 	`
 
-	// New links land on top of their container
-	position, err := nextLinkPosition(ctx, r.db, userID, folderID)
+	// New links land on top of their container; the position read and the
+	// insert share one transaction so two concurrent creates cannot pick
+	// the same slot
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	position, err := nextLinkPosition(ctx, tx, userID, folderID)
 	if err != nil {
 		return nil, err
 	}
 
-	result, err := r.db.ExecContext(ctx, query, title, url, description, userID, folderID, customIcon, faviconURL, position)
+	result, err := tx.ExecContext(ctx, query, title, url, description, userID, folderID, customIcon, faviconURL, position)
 	if err != nil {
 		return nil, err
 	}
 
 	id, err := result.LastInsertId()
 	if err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 
