@@ -163,7 +163,10 @@
 	});
 
 	$effect(() => {
-		dragState.disabled = selectionActive;
+		// DnD is off while a selection is active or the dead-only filter
+		// narrows the view: a reorder must span whole containers and a
+		// filtered list is only part of one
+		dragState.disabled = selectionActive || deadOnly;
 	});
 
 	function onCardSelect(link: LinkItem, shift: boolean) {		let order: string[];
