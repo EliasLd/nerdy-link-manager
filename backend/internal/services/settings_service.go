@@ -1,7 +1,6 @@
 package services
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -47,7 +46,9 @@ func (s *SettingsService) Set(ctx context.Context, userID int64, key string, val
 	}
 
 	var payload map[string]string
-	if err := json.NewDecoder(bytes.NewReader(value)).Decode(&payload); err != nil {
+	// Unmarshal instead of a decoder: it rejects trailing data after the
+	// object, so only one clean JSON value is ever stored
+	if err := json.Unmarshal(value, &payload); err != nil {
 		return ErrInvalidSetting
 	}
 
