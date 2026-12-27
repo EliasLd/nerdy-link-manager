@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"crypto/subtle"
 	"fmt"
 	"log"
 	"net/http"
@@ -22,8 +23,17 @@ func DeployHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// An unset token would compare equal to a missing header and bypass
+	// auth entirely: treat it as a misconfiguration and refuse
 	expectedToken := os.Getenv("DEPLOY_TOKEN")
-	if r.Header.Get("X-Deploy-Token") != expectedToken {
+	if expectedToken == "" {
+		log.Println("[DEPLOY][ERROR] DEPLOY_TOKEN is not set, refusing requests")
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	providedToken := r.Header.Get("X-Deploy-Token")
+	if subtle.ConstantTimeCompare([]byte(providedToken), []byte(expectedToken)) != 1 {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		log.Println("[WARN] Deployment request with invalid token received")
 		return
