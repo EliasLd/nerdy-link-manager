@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/EliasLd/nerdy-link-manager/internal/auth"
@@ -33,8 +34,8 @@ type changePasswordRequest struct {
 
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var req authRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondDecodeError(w, err)
 		return
 	}
 
@@ -53,8 +54,8 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var req authRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondDecodeError(w, err)
 		return
 	}
 
@@ -80,8 +81,8 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	var req changePasswordRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "invalid request", http.StatusBadRequest)
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondDecodeError(w, err)
 		return
 	}
 
@@ -93,7 +94,16 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.userService.ChangePassword(r.Context(), userID, req.CurrentPassword, req.NewPassword); err != nil {
 		// 401 is reserved for session issues: a wrong current password is a 400
-		http.Error(w, "current password is incorrect", http.StatusBadRequest)
+		switch {
+		case errors.Is(err, services.ErrInvalidCredentials):
+			http.Error(w, "current password is incorrect", http.StatusBadRequest)
+		case errors.Is(err, services.ErrEmptyNewPassword):
+			http.Error(w, "new password is required", http.StatusBadRequest)
+		case errors.Is(err, services.ErrUserNotFound):
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+		default:
+			http.Error(w, "failed to change password", http.StatusInternalServerError)
+		}
 		return
 	}
 

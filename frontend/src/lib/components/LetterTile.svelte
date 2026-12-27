@@ -19,8 +19,8 @@
 	});
 
 	const tileStyle = $derived(
-	`background-color: hsl(${hue} 30% 22%); color: rgba(255, 255, 255, 0.85)`
-);
+		`background-color: hsl(${hue} 30% 22%); color: rgba(255, 255, 255, 0.85)`
+	);
 </script>
 
 <div

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"strings"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -13,17 +14,22 @@ type Database struct {
 }
 
 func New(dbPath string) (*Database, error) {
-	db, err := sql.Open("sqlite3", dbPath)
-	if err != nil {
-		return nil, fmt.Errorf("Failed to open db: %w", err)
+	// DSN options instead of a PRAGMA exec: pragmas like foreign_keys are
+	// per-connection in SQLite, so they must be set on every pool member,
+	// which DSN parameters do automatically
+	sep := "?"
+	if strings.Contains(dbPath, "?") {
+		sep = "&"
 	}
+	dsn := dbPath + sep + "_foreign_keys=on&_busy_timeout=5000&_journal_mode=WAL"
 
-	if _, err := db.Exec(`PRAGMA foreign_keys = ON;`); err != nil {
-		return nil, fmt.Errorf("Failed to enable sqlite foreign keys: %w", err)
+	db, err := sql.Open("sqlite3", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open db: %w", err)
 	}
 
 	if err := db.Ping(); err != nil {
-		return nil, fmt.Errorf("Failed to connect to db: %w", err)
+		return nil, fmt.Errorf("failed to connect to db: %w", err)
 	}
 
 	log.Println("[INFO] Successfully connected to SQLite database")

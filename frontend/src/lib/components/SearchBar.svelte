@@ -53,11 +53,11 @@
 		requestAnimationFrame(() => inputRef?.focus());
 	}
 
-    function closeSearch() {
-        open = false;
-        query = '';
-        inputRef?.blur();
-    }
+	function closeSearch() {
+		open = false;
+		query = '';
+		inputRef?.blur();
+	}
 
 	function normalizeText(value: string) {
 		return value.toLowerCase().trim();
@@ -211,9 +211,9 @@
 	</div>
 
 	{#if open && query.trim()}
-        <div
-            class="absolute mt-2 w-full rounded-xl border border-white/25 bg-surface shadow-xl p-2 max-h-80 overflow-auto"
-        >
+		<div
+			class="absolute mt-2 w-full rounded-xl border border-white/25 bg-surface shadow-xl p-2 max-h-80 overflow-auto"
+		>
 			{#if query && results.length === 0}
 				<p class="text-gray-500 text-sm px-2 py-2">
 					no results for "{query.trim()}"
@@ -257,9 +257,9 @@
 						<div class="text-xs text-gray-400 truncate">
 							{#if result.folderName}
 								<span class="text-white/70 tracking-wide">{result.folderName}</span>
-                                {#if result.link.description}
-                                    <span> - </span>
-                                {/if}
+								{#if result.link.description}
+									<span> - </span>
+								{/if}
 							{/if}
 							{#if result.link.description}
 								{#each result.descSegments as segment}

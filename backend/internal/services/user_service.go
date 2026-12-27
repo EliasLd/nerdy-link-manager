@@ -18,6 +18,13 @@ func NewUserService(repo repositories.UserRepository) *UserService {
 	return &UserService{repo: repo}
 }
 
+var (
+	// Shared by login and change-password: any wrong-credential failure
+	ErrInvalidCredentials = errors.New("invalid credentials")
+	ErrUserNotFound       = errors.New("user not found")
+	ErrEmptyNewPassword   = errors.New("new password is required")
+)
+
 func (s *UserService) Register(ctx context.Context, email, password string) error {
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
@@ -30,12 +37,12 @@ func (s *UserService) Register(ctx context.Context, email, password string) erro
 func (s *UserService) Authenticate(ctx context.Context, email, password string) (*repositories.User, error) {
 	user, err := s.repo.FindByEmail(ctx, email)
 	if err != nil {
-		return nil, errors.New("invalid credentials")
+		return nil, ErrInvalidCredentials
 	}
 
 	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password))
 	if err != nil {
-		return nil, errors.New("invalid credentials")
+		return nil, ErrInvalidCredentials
 	}
 
 	return user, nil
@@ -44,15 +51,15 @@ func (s *UserService) Authenticate(ctx context.Context, email, password string) 
 func (s *UserService) ChangePassword(ctx context.Context, userID int64, currentPassword, newPassword string) error {
 	user, err := s.repo.FindByID(ctx, userID)
 	if err != nil {
-		return errors.New("user not found")
+		return ErrUserNotFound
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(currentPassword)); err != nil {
-		return errors.New("invalid credentials")
+		return ErrInvalidCredentials
 	}
 
 	if strings.TrimSpace(newPassword) == "" {
-		return errors.New("new password required")
+		return ErrEmptyNewPassword
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
@@ -79,7 +86,7 @@ func (s *UserService) BootstrapInitialUser(ctx context.Context, email, password 
 
 	// No user exists: bootstrap is mandatory
 	if email == "" || password == "" {
-		return false, errors.New("No users found in database: INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD are required environment variables")
+		return false, errors.New("no users found in database: INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD are required environment variables")
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)

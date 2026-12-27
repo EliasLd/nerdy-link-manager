@@ -1,6 +1,6 @@
 import { env } from '$env/dynamic/public';
 import { goto } from '$app/navigation';
-import { logout } from '$lib/auth';
+import { logout, getToken } from '$lib/auth';
 import type {
   AuthResponse,
   BackendLinkItem,
@@ -19,10 +19,6 @@ import type {
 } from '$lib/types';
 
 const API_BASE = env.PUBLIC_API_URL;
-
-function getToken() {
-  return typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-}
 
 function mapLinkFromBackend(item: BackendLinkItem): LinkItem {
   return {
@@ -75,55 +71,55 @@ function toBackendPayload(payload: CreateLinkPayload | UpdateLinkPayload) {
 // 401 outside of login means the session token is expired or invalid, so
 // it is dropped and the user is sent back to the login page.
 async function rawResponse(path: string, options: RequestInit = {}): Promise<Response> {
-	const headers = new Headers(options.headers || {});
+  const headers = new Headers(options.headers || {});
 
-	const token = getToken();
-	if (token) headers.set('Authorization', `Bearer ${token}`);
+  const token = getToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
 
-	const res = await fetch(`${API_BASE}${path}`, {
-		...options,
-		headers
-	});
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers
+  });
 
-	if (res.status === 401 && token) {
-		logout();
-		await goto('/auth');
-	}
+  if (res.status === 401 && token) {
+    logout();
+    await goto('/auth');
+  }
 
-	return res;
+  return res;
 }
 
 // Error bodies are {"error": "..."}; unwrap them so the messages users see
 // in toasts and dialogs stay readable (raw JSON as fallback)
 function errorFrom(text: string, status: number) {
-	try {
-		const data = JSON.parse(text);
-		if (typeof data.error === 'string') return new Error(data.error);
-	} catch {
-		// not json: keep the raw text
-	}
-	return new Error(text || `HTTP ${status}`);
+  try {
+    const data = JSON.parse(text);
+    if (typeof data.error === 'string') return new Error(data.error);
+  } catch {
+    // not json: keep the raw text
+  }
+  return new Error(text || `HTTP ${status}`);
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-	const headers = new Headers(options.headers || {});
-	headers.set('Content-Type', 'application/json');
+  const headers = new Headers(options.headers || {});
+  headers.set('Content-Type', 'application/json');
 
-	const res = await rawResponse(path, { ...options, headers });
+  const res = await rawResponse(path, { ...options, headers });
 
-	if (!res.ok) {
-		const text = await res.text();
-		throw errorFrom(text, res.status);
-	}
+  if (!res.ok) {
+    const text = await res.text();
+    throw errorFrom(text, res.status);
+  }
 
-	const contentType = res.headers.get('content-type') ?? '';
-	if (contentType.includes('application/json')) return (await res.json()) as T;
-	return '' as T;
+  const contentType = res.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) return (await res.json()) as T;
+  return '' as T;
 }
 
 export const api = {
   register: (email: string, password: string) =>
-    request<AuthResponse>('/api/register', {
+    request<{ message: string }>('/api/register', {
       method: 'POST',
       body: JSON.stringify({ email, password })
     }),

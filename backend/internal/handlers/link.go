@@ -56,8 +56,8 @@ type ErrorResponse struct {
 // POST /links
 func (h *LinkHandler) CreateLink(w http.ResponseWriter, r *http.Request) {
 	var req CreateLinkRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid request body"})
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondDecodeError(w, err)
 		return
 	}
 
@@ -179,8 +179,8 @@ func (h *LinkHandler) UpdateLink(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req UpdateLinkRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid request body"})
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondDecodeError(w, err)
 		return
 	}
 
@@ -266,8 +266,8 @@ func (h *LinkHandler) ReorderLinks(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req ReorderLinksRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid request body"})
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondDecodeError(w, err)
 		return
 	}
 
@@ -296,8 +296,8 @@ func (h *LinkHandler) BulkLinks(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req BulkLinksRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondJSON(w, http.StatusBadRequest, ErrorResponse{Error: "invalid request body"})
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondDecodeError(w, err)
 		return
 	}
 
@@ -344,7 +344,7 @@ func extractIDFromPath(path, prefix string) (int64, error) {
 	return strconv.ParseInt(idStr, 10, 64)
 }
 
-func respondJSON(w http.ResponseWriter, status int, payload interface{}) {
+func respondJSON(w http.ResponseWriter, status int, payload any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(payload)

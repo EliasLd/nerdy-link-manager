@@ -49,12 +49,19 @@ func NewFolderRepository(db *sql.DB) FolderRepository {
 func (r *sqliteFolderRepository) Create(ctx context.Context, userID int64, name string) (*Folder, error) {
 	q := `INSERT INTO folders(user_id, name, position) VALUES (?, ?, ?)`
 
-	// New folders land on top of the folder order
-	position, err := nextFolderPosition(ctx, r.db, userID)
+	// New folders land on top of the folder order; the position read and
+	// the insert share one transaction like the link equivalent
+	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
 	}
-	res, err := r.db.ExecContext(ctx, q, userID, name, position)
+	defer tx.Rollback()
+
+	position, err := nextFolderPosition(ctx, tx, userID)
+	if err != nil {
+		return nil, err
+	}
+	res, err := tx.ExecContext(ctx, q, userID, name, position)
 	if err != nil {
 		return nil, err
 	}
@@ -62,6 +69,11 @@ func (r *sqliteFolderRepository) Create(ctx context.Context, userID int64, name 
 	if err != nil {
 		return nil, err
 	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+
 	return r.FindByID(ctx, userID, id)
 }
 

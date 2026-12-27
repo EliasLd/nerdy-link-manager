@@ -259,4 +259,3 @@ func validateURL(rawURL string) error {
 
 	return nil
 }
-
