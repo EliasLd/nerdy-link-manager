@@ -19,6 +19,7 @@ func New(
 	healthHandler *handlers.HealthHandler,
 	settingsHandler *handlers.SettingsHandler,
 	authMiddleware func(http.Handler) http.Handler,
+	corsOrigins []string,
 ) http.Handler {
 	mux := http.NewServeMux()
 
@@ -195,6 +196,7 @@ func New(
 		mux.HandleFunc("/deploy", handlers.DeployHandler)
 	}
 
-	// Apply global CORS middleware
-	return middleware.CORS(mux)
+	// Global CORS middleware: permissive wildcard by default, or an
+	// explicit origin list when configured
+	return middleware.CORS(corsOrigins, mux)
 }

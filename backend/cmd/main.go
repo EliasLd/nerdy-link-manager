@@ -100,7 +100,7 @@ func main() {
 
 	authMiddleware := middleware.AuthMiddleware(*jwtManager)
 
-	r := router.New(authHandler, linkHandler, folderHandler, statsHandler, wallpaperHandler, bookmarksHandler, healthHandler, settingsHandler, authMiddleware)
+	r := router.New(authHandler, linkHandler, folderHandler, statsHandler, wallpaperHandler, bookmarksHandler, healthHandler, settingsHandler, authMiddleware, cfg.CORSOrigins)
 
 	log.Println("[INFO] Starting server on port", cfg.Port)
 	log.Fatal(http.ListenAndServe(":"+cfg.Port, r))

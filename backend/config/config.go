@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -14,6 +15,7 @@ type Config struct {
 	JWTSecret            string
 	DBPath               string
 	DataDir              string
+	CORSOrigins          []string
 	MigrationsAutoApply  bool
 	InitialAdminEmail    string
 	InitialAdminPassword string
@@ -34,6 +36,7 @@ func LoadConfig() *Config {
 		JWTSecret:            getEnv("JWT_SECRET", ""),
 		DBPath:               getEnv("DB_PATH", "internal/db/nerdy_link_manager.db"),
 		DataDir:              getEnv("DATA_DIR", "data"),
+		CORSOrigins:          getEnvList("CORS_ORIGINS", []string{"*"}),
 		MigrationsAutoApply:  getEnvBool("MIGRATIONS_AUTO_APPLY", true),
 		InitialAdminEmail:    getEnv("INITIAL_ADMIN_EMAIL", ""),
 		InitialAdminPassword: getEnv("INITIAL_ADMIN_PASSWORD", ""),
@@ -75,4 +78,20 @@ func getEnvDuration(key string, fallback time.Duration) time.Duration {
 	}
 
 	return parsed
+}
+
+// getEnvList reads a comma-separated env list, dropping empty entries.
+func getEnvList(key string, fallback []string) []string {
+	value, exists := os.LookupEnv(key)
+	if !exists {
+		return fallback
+	}
+
+	out := make([]string, 0, len(value))
+	for _, part := range strings.Split(value, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
 }
