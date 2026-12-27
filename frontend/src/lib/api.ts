@@ -1,6 +1,6 @@
 import { env } from '$env/dynamic/public';
 import { goto } from '$app/navigation';
-import { logout } from '$lib/auth';
+import { logout, getToken } from '$lib/auth';
 import type {
   AuthResponse,
   BackendLinkItem,
@@ -19,10 +19,6 @@ import type {
 } from '$lib/types';
 
 const API_BASE = env.PUBLIC_API_URL;
-
-function getToken() {
-  return typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-}
 
 function mapLinkFromBackend(item: BackendLinkItem): LinkItem {
   return {
@@ -123,7 +119,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const api = {
   register: (email: string, password: string) =>
-    request<AuthResponse>('/api/register', {
+    request<{ message: string }>('/api/register', {
       method: 'POST',
       body: JSON.stringify({ email, password })
     }),
