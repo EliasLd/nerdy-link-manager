@@ -9,7 +9,7 @@
 		open: FolderItem;
 		rename: FolderItem;
 		delete: FolderItem;
-	    dropLink: { linkId: string; folder: FolderItem };
+		dropLink: { linkId: string; folder: FolderItem };
 	}>();
 
 	let menuOpen = $state(false);
@@ -51,44 +51,44 @@
 	function handleEscape(e: KeyboardEvent) { if (e.key === 'Escape') closeMenu(); }
 	function handleResizeOrScroll() { if (menuOpen) positionMenu(); }
 
-    let dragOver = $state(false);
+	let dragOver = $state(false);
 
-    function onDragOver(e: DragEvent) {
-        // Only link drops are handled here; folder drags are handled by the page
-        if (dragState.kind !== 'link') return;
-        e.preventDefault();
-        dragOver = true;
-        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-    }
+	function onDragOver(e: DragEvent) {
+		// Only link drops are handled here; folder drags are handled by the page
+		if (dragState.kind !== 'link') return;
+		e.preventDefault();
+		dragOver = true;
+		if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+	}
 
-    function onDragLeave() {
-        dragOver = false;
-    }
+	function onDragLeave() {
+		dragOver = false;
+	}
 
-    function onDrop(e: DragEvent) {
-        e.preventDefault();
-        const payload = idFromPayload(e.dataTransfer?.getData('text/plain'));
-        if (payload && payload.kind === 'link') {
-            // link drops are fully handled here; the page handles folder drops
-            e.stopPropagation();
-            dragOver = false;
-            dispatch('dropLink', { linkId: payload.id, folder });
-        } else {
-            dragOver = false;
-        }
-    }
+	function onDrop(e: DragEvent) {
+		e.preventDefault();
+		const payload = idFromPayload(e.dataTransfer?.getData('text/plain'));
+		if (payload && payload.kind === 'link') {
+			// link drops are fully handled here; the page handles folder drops
+			e.stopPropagation();
+			dragOver = false;
+			dispatch('dropLink', { linkId: payload.id, folder });
+		} else {
+			dragOver = false;
+		}
+	}
 
-    function onDragStart(e: DragEvent) {
+	function onDragStart(e: DragEvent) {
 		// While a selection is active drag and drop is off altogether
 		if (dragState.disabled) {
 			e.preventDefault();
 			return;
 		}
-        if (!e.dataTransfer) return;
-        e.dataTransfer.setData('text/plain', `${DRAG_FOLDER_PREFIX}${folder.id}`);
-        e.dataTransfer.effectAllowed = 'move';
-        dragState.start('folder', folder.id);
-    }
+		if (!e.dataTransfer) return;
+		e.dataTransfer.setData('text/plain', `${DRAG_FOLDER_PREFIX}${folder.id}`);
+		e.dataTransfer.effectAllowed = 'move';
+		dragState.start('folder', folder.id);
+	}
 
 	onMount(() => {
 		document.addEventListener('click', handleClickOutside);
@@ -105,13 +105,13 @@
 </script>
 
 <div
-class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-all duration-300 ease-out overflow-visible
+	class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-all duration-300 ease-out overflow-visible
 	shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_0_18px_rgba(255,255,255,0.06)]
 	hover:shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_0_26px_rgba(255,255,255,0.16)]
 	hover:-translate-y-0.5 hover:scale-[1.02]
 	${dragOver ? 'border-[var(--nlm-accent)] bg-white/10' : 'border-white/20 hover:border-white/60'}
 	${dragState.kind === 'folder' && dragState.id === folder.id ? 'opacity-40' : ''}`}
-    role="button"
+	role="button"
 	tabindex="0"
 	bind:this={rootRef}
 	onclick={() => dispatch('open', folder)}
@@ -127,8 +127,8 @@ class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-
 	ondragover={onDragOver}
 	ondragleave={onDragLeave}
 	ondrop={onDrop}
->	
-    <button
+>
+	<button
 		class="cursor-pointer absolute top-1.5 right-1.5 text-gray-400 hover:text-white transition text-sm leading-none"
 		onclick={(e) => { e.stopPropagation(); toggleMenu(); }}
 		aria-label="Open folder menu"
@@ -158,15 +158,15 @@ class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-
 		</div>
 	{/if}
 
-    <div class="w-full aspect-square grid place-items-center">
-        <div class="w-12 h-12 text-white grid place-items-center">
-            <svg viewBox="0 0 24 24" class="w-9 h-9" fill="currentColor" aria-hidden="true">
-                <path d="M3 6.75A2.75 2.75 0 015.75 4h4.19c.73 0 1.43.29 1.95.81l.8.8c.19.19.45.3.72.3h4.84A2.75 2.75 0 0121 8.66v7.59A2.75 2.75 0 0118.25 19H5.75A2.75 2.75 0 013 16.25V6.75z"/>
-            </svg>
-        </div>
-    </div>
+	<div class="w-full aspect-square grid place-items-center">
+		<div class="w-12 h-12 text-white grid place-items-center">
+			<svg viewBox="0 0 24 24" class="w-9 h-9" fill="currentColor" aria-hidden="true">
+				<path d="M3 6.75A2.75 2.75 0 015.75 4h4.19c.73 0 1.43.29 1.95.81l.8.8c.19.19.45.3.72.3h4.84A2.75 2.75 0 0121 8.66v7.59A2.75 2.75 0 0118.25 19H5.75A2.75 2.75 0 013 16.25V6.75z"/>
+			</svg>
+		</div>
+	</div>
 
 	<p class="absolute bottom-1 left-1 right-1 text-center text-[11px] text-[#f2f2f4] truncate px-1 bg-black/60 rounded">
-	    {folder.name}
-    </p>
+		{folder.name}
+	</p>
 </div>

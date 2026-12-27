@@ -10,17 +10,17 @@
 
 	let { link, selected = false }: { link: LinkItem; selected?: boolean } = $props();
 
-    const dispatch = createEventDispatcher<{
-        open: LinkItem;
-        details: LinkItem;
-        edit: LinkItem;
-        delete: LinkItem;
-        addToFolder: LinkItem;
-        removeFromFolder: LinkItem;
-        select: { link: LinkItem; shift: boolean };
-        iconError: string;
-        iconUpdated: void;
-    }>();
+	const dispatch = createEventDispatcher<{
+		open: LinkItem;
+		details: LinkItem;
+		edit: LinkItem;
+		delete: LinkItem;
+		addToFolder: LinkItem;
+		removeFromFolder: LinkItem;
+		select: { link: LinkItem; shift: boolean };
+		iconError: string;
+		iconUpdated: void;
+	}>();
 
 	const MAX_ICON_SIZE = 64;
 	const MAX_ICON_BYTES = 200 * 1024;
@@ -65,15 +65,15 @@
 		faviconIndex += 1;
 	}
 
-    async function onFaviconLoad() {
-        if (link.customIcon || !faviconSrc) return;
+	async function onFaviconLoad() {
+		if (link.customIcon || !faviconSrc) return;
 
-        if (faviconSrc !== link.faviconUrl) {
-            try {
-                await api.updateLink(link, { faviconUrl: faviconSrc });
-            } catch {}
-        }
-    }
+		if (faviconSrc !== link.faviconUrl) {
+			try {
+				await api.updateLink(link, { faviconUrl: faviconSrc });
+			} catch {}
+		}
+	}
 	async function openMenu() {
 		menuOpen = true;
 		await tick();
@@ -178,38 +178,38 @@
 		dragState.start('link', link.id);
 	}
 
-    async function onIconFile(e: Event) {
-        const input = e.currentTarget as HTMLInputElement;
-        const file = input.files?.[0];
-        input.value = '';
-        if (!file) return;
+	async function onIconFile(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
 
-        if (!file.type.startsWith('image/')) {
-            dispatch('iconError', 'Selected file is not an image.');
-            return;
-        }
-        if (file.size > MAX_ICON_BYTES) {
-            dispatch('iconError', 'Image is too large. Max 200KB.');
-            return;
-        }
+		if (!file.type.startsWith('image/')) {
+			dispatch('iconError', 'Selected file is not an image.');
+			return;
+		}
+		if (file.size > MAX_ICON_BYTES) {
+			dispatch('iconError', 'Image is too large. Max 200KB.');
+			return;
+		}
 
-        try {
-            const dataUrl = await resizeImage(file);
-            await api.updateLink(link, { customIcon: dataUrl });
-        } catch {
-            dispatch('iconError', 'Failed to process image.');
-        }
-        dispatch('iconUpdated');
-    }
+		try {
+			const dataUrl = await resizeImage(file);
+			await api.updateLink(link, { customIcon: dataUrl });
+		} catch {
+			dispatch('iconError', 'Failed to process image.');
+		}
+		dispatch('iconUpdated');
+	}
 
 	async function removeIcon() {
-        try {
-            await api.updateLink(link, { customIcon: null });
-        } catch {
-            dispatch('iconError', 'Failed to remove custom icon.');
-        }
-        dispatch('iconUpdated');
-    }
+		try {
+			await api.updateLink(link, { customIcon: null });
+		} catch {
+			dispatch('iconError', 'Failed to remove custom icon.');
+		}
+		dispatch('iconUpdated');
+	}
 
 	function triggerIconPicker() {
 		fileInput?.click();
@@ -235,15 +235,15 @@
 <div
 	role="group"
 	class={`cursor-pointer relative rounded-2xl border bg-black/30 p-1.5 transition-all duration-300 ease-out overflow-visible
-    shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_0_18px_rgba(255,255,255,0.06)]
-    hover:shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_0_26px_rgba(255,255,255,0.16)]
-    ${selected ? 'border-[var(--nlm-accent)] bg-white/15' : 'border-white/20 hover:border-white/60'}`}
-    bind:this={rootRef}
+	shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_0_18px_rgba(255,255,255,0.06)]
+	hover:shadow-[0_0_0_1px_rgba(255,255,255,0.35),0_0_26px_rgba(255,255,255,0.16)]
+	${selected ? 'border-[var(--nlm-accent)] bg-white/15' : 'border-white/20 hover:border-white/60'}`}
+	bind:this={rootRef}
 	draggable="true"
 	ondragstart={onDragStart}
 	ondragend={() => dragState.clear()}
 >
-    <button
+	<button
 		class="absolute top-1.5 right-1.5 text-gray-400 hover:text-white transition text-lg leading-none cursor-pointer"
 		onclick={toggleMenu}
 		aria-label="Open actions menu"
